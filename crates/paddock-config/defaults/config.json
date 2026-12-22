@@ -1,0 +1,26 @@
+{
+  "$schema": "./schema/config.schema.json",
+  "shell": null,
+  "scrollback_lines": 5000,
+  "worktrees": {
+    "directory": "~/.paddock/worktrees"
+  },
+  "detection": {
+    "poll_ms": 200,
+    "process_poll_ms": 750,
+    "activity_window_ms": 1500,
+    "rest_debounce_ms": 600,
+    "prompt_grace_ms": 3000,
+    "input_echo_ms": 400
+  },
+  "ui": {
+    "mouse": true,
+    "status_bar": true,
+    "sidebar": {
+      "visible": true,
+      "width": 30,
+      "show_panes": true,
+      "sections": ["tree", "agents", "mods"]
+    }
+  }
+}

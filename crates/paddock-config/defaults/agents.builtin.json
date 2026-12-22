@@ -1,0 +1,195 @@
+{
+  "generic": {
+    "region_lines": 6,
+    "rules": [
+      { "name": "yes-no-prompt", "state": "blocked", "lines": 1, "pattern": "(?i)(\\[y/n\\]|\\(y/n\\)|\\[yes/no\\]|\\(yes/no(/\\[fingerprint\\])?\\))\\s*[:?]?\\s*$" },
+      { "name": "password-prompt", "state": "blocked", "lines": 1, "pattern": "(?i)^\\s*(\\[sudo\\] )?pass(word|phrase)( for [^:]+)?:\\s*$" },
+      { "name": "press-to-continue", "state": "blocked", "lines": 2, "pattern": "(?i)press (enter|return|any key) to continue" },
+      { "name": "proceed-question", "state": "blocked", "lines": 2, "pattern": "(?i)do you want to (proceed|continue)\\??\\s*$" },
+      { "name": "esc-to-interrupt", "state": "working", "pattern": "(?i)\\besc(ape)? to (interrupt|cancel)\\b" }
+    ]
+  },
+  "kinds": {
+    "claude": {
+      "label": "Claude Code",
+      "launch": ["claude"],
+      "detect": {
+        "process_names": ["claude"],
+        "argv_patterns": ["(^|/)claude$", "@anthropic-ai/claude-code", "claude-code/cli\\.js"]
+      },
+      "screen": {
+        "region_lines": 14,
+        "rules": [
+          { "name": "permission-dialog", "state": "blocked", "pattern": "(?i)do you want to (proceed|make this edit|create|overwrite|run|allow|use)" },
+          { "name": "numbered-choice", "state": "blocked", "pattern": "❯\\s*1\\.\\s*\\S" },
+          { "name": "plan-approval", "state": "blocked", "pattern": "(?i)would you like to proceed" },
+          { "name": "question-footer", "state": "blocked", "pattern": "(?i)enter to (select|confirm).*esc to cancel" },
+          { "name": "esc-to-interrupt", "state": "working", "pattern": "(?i)\\besc to interrupt\\b" },
+          { "name": "shortcuts-hint", "state": "idle", "pattern": "(?i)\\? for shortcuts" }
+        ]
+      },
+      "activity": true,
+      "prompt": { "submit_delay_ms": 150 }
+    },
+    "codex": {
+      "label": "Codex CLI",
+      "launch": ["codex"],
+      "detect": {
+        "process_names": ["codex"],
+        "argv_patterns": ["(^|/)codex$", "@openai/codex"]
+      },
+      "screen": {
+        "region_lines": 14,
+        "rules": [
+          { "name": "approval-question", "state": "blocked", "pattern": "(?i)(allow command\\?|would you like to (run|apply|make)|needs your approval)" },
+          { "name": "approval-choice", "state": "blocked", "pattern": "(?i)yes, (proceed|continue|allow|approve)" },
+          { "name": "confirm-footer", "state": "blocked", "pattern": "(?i)press enter to confirm or esc to (cancel|go back)" },
+          { "name": "esc-to-interrupt", "state": "working", "pattern": "(?i)\\besc to interrupt\\b" },
+          { "name": "shortcuts-hint", "state": "idle", "pattern": "(?i)\\? for shortcuts" }
+        ]
+      },
+      "activity": true,
+      "prompt": { "submit_delay_ms": 200 }
+    },
+    "opencode": {
+      "label": "OpenCode",
+      "launch": ["opencode"],
+      "detect": {
+        "process_names": ["opencode"],
+        "argv_patterns": ["(^|/)opencode$", "opencode-ai"]
+      },
+      "screen": {
+        "region_lines": 14,
+        "rules": [
+          { "name": "permission-required", "state": "blocked", "pattern": "(?i)permission required" },
+          { "name": "allow-choice", "state": "blocked", "pattern": "(?i)\\ballow (once|always)\\b" },
+          { "name": "esc-interrupt", "state": "working", "pattern": "(?i)\\besc(ape)? (to )?interrupt\\b" }
+        ]
+      },
+      "activity": true,
+      "prompt": { "submit_delay_ms": 200 }
+    },
+    "aider": {
+      "label": "Aider",
+      "launch": ["aider"],
+      "detect": {
+        "process_names": ["aider"],
+        "argv_patterns": ["(^|/)aider$", "^aider(\\.main)?$", "aider/__main__\\.py"]
+      },
+      "screen": {
+        "region_lines": 6,
+        "rules": [
+          { "name": "yes-no-question", "state": "blocked", "lines": 2, "pattern": "\\(Y\\)es/\\(N\\)o" },
+          { "name": "bracket-default", "state": "blocked", "lines": 1, "pattern": "\\[(Yes|No)\\]:\\s*$" },
+          { "name": "prompt", "state": "idle", "lines": 1, "pattern": "^(architect|ask|code|help|multi)?\\s*>\\s*$" }
+        ]
+      },
+      "activity": true,
+      "prompt": { "submit_delay_ms": 100 }
+    },
+    "gemini": {
+      "label": "Gemini CLI",
+      "launch": ["gemini"],
+      "detect": {
+        "process_names": ["gemini"],
+        "argv_patterns": ["(^|/)gemini$", "@google/gemini-cli"]
+      },
+      "screen": {
+        "region_lines": 14,
+        "rules": [
+          { "name": "confirmation", "state": "blocked", "pattern": "(?i)(allow execution|apply this change\\?|waiting for user confirmation|do you want to proceed)" },
+          { "name": "allow-choice", "state": "blocked", "pattern": "(?i)yes, allow (once|always)" },
+          { "name": "esc-to-cancel", "state": "working", "pattern": "(?i)\\besc to cancel\\b" },
+          { "name": "input-hint", "state": "idle", "pattern": "(?i)type your message" }
+        ]
+      },
+      "activity": true,
+      "prompt": { "submit_delay_ms": 200 }
+    },
+    "cursor": {
+      "label": "Cursor Agent CLI",
+      "launch": ["cursor-agent"],
+      "detect": {
+        "process_names": ["cursor-agent"],
+        "argv_patterns": ["(^|/)cursor-agent$"]
+      },
+      "screen": {
+        "region_lines": 12,
+        "rules": [
+          { "name": "run-question", "state": "blocked", "pattern": "(?i)(run this command\\?|allow this|waiting for approval)" },
+          { "name": "ctrl-c-to-stop", "state": "working", "pattern": "(?i)ctrl\\+c to stop" }
+        ]
+      },
+      "activity": true,
+      "prompt": { "submit_delay_ms": 200 }
+    },
+    "copilot": {
+      "label": "GitHub Copilot CLI",
+      "launch": ["copilot"],
+      "detect": {
+        "process_names": ["copilot"],
+        "argv_patterns": ["(^|/)copilot$", "@github/copilot"]
+      },
+      "screen": {
+        "region_lines": 12,
+        "rules": [
+          { "name": "allow-question", "state": "blocked", "pattern": "(?i)do you want to (run|allow|proceed)" },
+          { "name": "esc-to-cancel", "state": "working", "pattern": "(?i)\\besc to (cancel|interrupt)\\b" }
+        ]
+      },
+      "activity": true,
+      "prompt": { "submit_delay_ms": 200 }
+    },
+    "amp": {
+      "label": "Amp",
+      "launch": ["amp"],
+      "detect": {
+        "process_names": ["amp"],
+        "argv_patterns": ["(^|/)amp$", "@sourcegraph/amp"]
+      },
+      "screen": {
+        "region_lines": 12,
+        "rules": [
+          { "name": "allow-question", "state": "blocked", "pattern": "(?i)(allow this (command|tool)|waiting for approval)" },
+          { "name": "esc-to-cancel", "state": "working", "pattern": "(?i)\\besc to (cancel|interrupt)\\b" }
+        ]
+      },
+      "activity": true,
+      "prompt": { "submit_delay_ms": 200 }
+    },
+    "goose": {
+      "label": "Goose",
+      "launch": ["goose", "session"],
+      "detect": {
+        "process_names": ["goose"],
+        "argv_patterns": ["(^|/)goose$"]
+      },
+      "screen": {
+        "region_lines": 8,
+        "rules": [
+          { "name": "allow-question", "state": "blocked", "pattern": "(?i)(allow|approve) (this )?(tool|command|action)" }
+        ]
+      },
+      "activity": true,
+      "prompt": { "submit_delay_ms": 150 }
+    },
+    "qwen": {
+      "label": "Qwen Code",
+      "launch": ["qwen"],
+      "detect": {
+        "process_names": ["qwen"],
+        "argv_patterns": ["(^|/)qwen$", "qwen-code"]
+      },
+      "screen": {
+        "region_lines": 14,
+        "rules": [
+          { "name": "confirmation", "state": "blocked", "pattern": "(?i)(allow execution|apply this change\\?|waiting for user confirmation|do you want to proceed)" },
+          { "name": "esc-to-cancel", "state": "working", "pattern": "(?i)\\besc to cancel\\b" },
+          { "name": "input-hint", "state": "idle", "pattern": "(?i)type your message" }
+        ]
+      },
+      "activity": true,
+      "prompt": { "submit_delay_ms": 200 }
+    }
+  }
+}

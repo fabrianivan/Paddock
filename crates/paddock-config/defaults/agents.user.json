@@ -1,0 +1,4 @@
+{
+  "$schema": "./schema/agents.schema.json",
+  "kinds": {}
+}

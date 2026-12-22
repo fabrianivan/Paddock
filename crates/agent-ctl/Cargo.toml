@@ -1,0 +1,18 @@
+[package]
+name = "agent-ctl"
+description = "Command-line companion for the paddock daemon"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "agent-ctl"
+path = "src/main.rs"
+
+[dependencies]
+paddock-proto.workspace = true
+paddock-config.workspace = true
+paddock-client.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+clap.workspace = true

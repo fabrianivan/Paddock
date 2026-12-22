@@ -1,0 +1,32 @@
+{
+  "$schema": "./schema/theme.schema.json",
+  "name": "default",
+  "border": "rounded",
+  "colors": {
+    "working": "yellow",
+    "blocked": "lightred",
+    "done": "lightgreen",
+    "idle": "darkgray",
+    "accent": "cyan",
+    "dim": "darkgray",
+    "text": "reset",
+    "border": "darkgray",
+    "border_focused": "cyan",
+    "sidebar_selected_fg": "black",
+    "sidebar_selected_bg": "cyan",
+    "tab_active_fg": "black",
+    "tab_active_bg": "cyan",
+    "tab_inactive_fg": "gray",
+    "status_bar_fg": "gray",
+    "status_bar_bg": "reset"
+  },
+  "glyphs": {
+    "working": "●",
+    "blocked": "▲",
+    "done": "✔",
+    "idle": "○",
+    "session": "◆",
+    "workspace": "▸",
+    "worktree": "⎇"
+  }
+}

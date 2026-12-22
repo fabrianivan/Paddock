@@ -1,0 +1,18 @@
+{
+  "$schema": "../schema/layout.schema.json",
+  "description": "Three tabs: two agent panes side by side, a server pane, a test pane.",
+  "tabs": [
+    {
+      "name": "Agents",
+      "root": {
+        "type": "split",
+        "direction": "right",
+        "ratio": 0.5,
+        "first": { "type": "pane", "title": "main" },
+        "second": { "type": "pane", "title": "helper" }
+      }
+    },
+    { "name": "Servers", "root": { "type": "pane", "title": "server" } },
+    { "name": "Tests", "root": { "type": "pane", "title": "tests" } }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "$schema": "../schema/mod.schema.json",
+  "name": "example",
+  "description": "A disabled example. Set \"enabled\": true to try it: it logs every blocked agent to a file, adds a key that opens lazygit, and shows git status in the sidebar.",
+  "enabled": false,
+  "hooks": [
+    {
+      "on": "pane.state_changed",
+      "when": { "new": "blocked" },
+      "run": "echo \"$(date +%T) ${agent:-$PADDOCK_PANE_ID} is blocked: ${message}\" >> ~/.config/paddock/blocked.log"
+    }
+  ],
+  "keybindings": {
+    "prefix G": { "rpc": { "method": "pane.split", "params": { "pane": "${pane}", "direction": "down", "command": ["lazygit"], "focus": true } }, "description": "Open lazygit below" }
+  },
+  "sidebar": [
+    { "title": "Git", "command": "git -C \"${cwd}\" status -sb 2>/dev/null | head -5", "interval_ms": 5000, "max_lines": 5 }
+  ]
+}
