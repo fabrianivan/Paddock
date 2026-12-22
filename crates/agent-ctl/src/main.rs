@@ -258,6 +258,13 @@ fn workspace(ctx: &Ctx, command: WorkspaceCmd) -> Outcome {
     Ok(0)
 }
 
+fn not_running(ctx: &Ctx) -> ClientError {
+    ClientError::Io(std::io::Error::new(
+        std::io::ErrorKind::NotFound,
+        format!("no daemon is running on {}", ctx.socket),
+    ))
+}
+
 fn need(what: &str) -> ClientError {
     ClientError::Rpc(RpcError::invalid_params(format!("name {what} (not running inside a pane)")))
 }
@@ -510,20 +517,41 @@ fn agent(ctx: &Ctx, command: AgentCmd) -> Outcome {
 }
 
 fn status(ctx: &Ctx, command: StatusCmd) -> Outcome {
+    // Reports come from agent hooks, which also fire when the agent runs
+    // outside paddock. There they must do nothing: no daemon is started, and
+    // with no pane to report for the command succeeds silently.
+    let reportable = |pane: Option<String>| -> Option<(Client, String)> {
+        let pane = pane_or_current(pane)?;
+        Some((ctx.existing().ok()?, pane))
+    };
     match command {
         StatusCmd::Set { state, pane, agent, message, ttl } => {
-            let s = ctx.call::<PaneReportState>(PaneReportStateParams {
-                pane: pane_or_current(pane),
-                state: state.into(),
-                agent,
-                message,
-                ttl_ms: ttl,
-            })?;
-            ctx.show(&s, |s| s.state.to_string());
+            let explicit = pane.is_some();
+            match reportable(pane) {
+                Some((mut client, pane)) => {
+                    let s = client.call::<PaneReportState>(&PaneReportStateParams {
+                        pane: Some(pane),
+                        state: state.into(),
+                        agent,
+                        message,
+                        ttl_ms: ttl,
+                    })?;
+                    ctx.show(&s, |s| s.state.to_string());
+                }
+                None if explicit => return Err(not_running(ctx)),
+                None => {}
+            }
         }
         StatusCmd::Clear { pane } => {
-            let s = ctx.call::<PaneClearState>(PaneClearStateParams { pane: pane_or_current(pane) })?;
-            ctx.show(&s, |s| s.state.to_string());
+            let explicit = pane.is_some();
+            match reportable(pane) {
+                Some((mut client, pane)) => {
+                    let s = client.call::<PaneClearState>(&PaneClearStateParams { pane: Some(pane) })?;
+                    ctx.show(&s, |s| s.state.to_string());
+                }
+                None if explicit => return Err(not_running(ctx)),
+                None => {}
+            }
         }
         StatusCmd::Emit { state, agent, message, ttl } => {
             // No socket involved: the daemon reads this from the pane's output.
@@ -534,7 +562,9 @@ fn status(ctx: &Ctx, command: StatusCmd) -> Outcome {
             let _ = out.flush();
         }
         StatusCmd::Get { pane } => {
-            let p = ctx.call::<PaneGet>(PaneRef { pane: pane_or_current(pane) })?;
+            let pane = pane_or_current(pane).ok_or_else(|| need("a pane"))?;
+            let mut client = ctx.existing().map_err(|_| not_running(ctx))?;
+            let p = client.call::<PaneGet>(&PaneRef { pane: Some(pane) })?;
             ctx.show(&p.state, |s| s.state.to_string());
         }
     }

@@ -427,7 +427,8 @@ pub enum AgentCmd {
 
 #[derive(Subcommand)]
 pub enum StatusCmd {
-    /// Report a state over the socket
+    /// Report a state over the socket. Outside a pane this does nothing and
+    /// succeeds, so the same agent hook is safe to keep everywhere
     Set {
         #[arg(value_enum)]
         state: StateArg,

@@ -85,7 +85,17 @@ impl Daemon {
             })
             .unwrap();
         let pane = w.tabs[0].panes[0].id.clone();
+        self.wait_prompt(&pane);
         (w, pane)
+    }
+
+    /// Waits until the shell in `pane` has printed its prompt. Text typed
+    /// earlier is echoed before the prompt, and the first line of output then
+    /// lands behind the prompt, which upsets tests that compare whole lines.
+    fn wait_prompt(&self, pane: &str) {
+        wait_until(&format!("a shell prompt in {pane}"), 10_000, || {
+            self.read(pane, ReadSource::Visible).trim_end().ends_with('$')
+        });
     }
 
     fn pane(&self, id: &str) -> PaneInfo {
@@ -789,9 +799,11 @@ fn read_undoes_soft_wrapping_and_reaches_into_scrollback() {
     let pane = split(&daemon, &shell, Direction::Right, Some(vec!["sh"])).id;
     let mut c = daemon.client();
     c.call::<PaneResize>(&PaneResizeParams { pane: pane.clone(), rows: 6, cols: 30 }).unwrap();
+    daemon.wait_prompt(&pane);
     let long = "0123456789".repeat(7);
     daemon.run(&pane, &format!("for i in 1 2 3 4 5 6 7 8 9 10 11 12; do echo row-$i; done; echo {long}; echo END"));
-    daemon.wait_text(&pane, "END\n");
+    // A leading newline, so the echoed command line does not count.
+    daemon.wait_text(&pane, "\nEND\n");
 
     let unwrapped = daemon.read(&pane, ReadSource::RecentUnwrapped);
     assert!(unwrapped.lines().any(|l| l == long), "the 70-character line comes back whole:\n{unwrapped}");
@@ -801,7 +813,7 @@ fn read_undoes_soft_wrapping_and_reaches_into_scrollback() {
     // Twelve rows scrolled off a six-row screen and are still readable, in order.
     let numbers: Vec<u32> =
         unwrapped.lines().filter_map(|l| l.strip_prefix("row-")).filter_map(|n| n.parse().ok()).collect();
-    assert_eq!(numbers, (1..=12).collect::<Vec<u32>>());
+    assert_eq!(numbers, (1..=12).collect::<Vec<u32>>(), "unwrapped:\n{unwrapped}\nrows:\n{rows}");
     let visible = daemon.read(&pane, ReadSource::Visible);
     assert!(visible.contains("END") && !visible.contains("row-1\n"), "{visible}");
     // `lines` counts from the end.
@@ -835,7 +847,7 @@ fn wait_output_counts_only_what_came_after_the_last_command() {
     // The answer is on screen before the wait begins. It still counts,
     // because it came after the command: run-then-wait has no race.
     daemon.run(&pane, "echo tests passed");
-    daemon.wait_text(&pane, "tests passed\n");
+    daemon.wait_text(&pane, "\ntests passed\n");
     let quick = wait(&mut c, 5_000, false);
     assert_eq!(quick.line.as_deref(), Some("tests passed"));
 
@@ -856,7 +868,7 @@ fn wait_output_without_a_command_counts_from_the_start_of_the_wait() {
     // Typed by hand (raw bytes), not sent with `pane.run`.
     let typed = base64::engine::general_purpose::STANDARD.encode("echo build ok\r");
     c.call::<PaneWrite>(&PaneWriteParams { pane: pane.clone(), data: typed }).unwrap();
-    daemon.wait_text(&pane, "build ok\n");
+    daemon.wait_text(&pane, "\nbuild ok\n");
     let stale = c
         .call::<PaneWaitOutput>(&PaneWaitOutputParams {
             pane: Some(pane.clone()),
@@ -923,8 +935,8 @@ fn worktrees_give_each_agent_its_own_checkout() {
     let (pa, pb) = (wa.tabs[0].panes[0].id.clone(), wb.tabs[0].panes[0].id.clone());
     daemon.run(&pa, "echo from-a > shared.txt; echo wrote-a");
     daemon.run(&pb, "echo from-b > shared.txt; echo wrote-b");
-    daemon.wait_text(&pa, "wrote-a\n");
-    daemon.wait_text(&pb, "wrote-b\n");
+    daemon.wait_text(&pa, "\nwrote-a\n");
+    daemon.wait_text(&pb, "\nwrote-b\n");
     assert_eq!(std::fs::read_to_string(Path::new(&wa.path).join("shared.txt")).unwrap(), "from-a\n");
     assert_eq!(std::fs::read_to_string(Path::new(&wb.path).join("shared.txt")).unwrap(), "from-b\n");
     assert_eq!(std::fs::read_to_string(repo.join("shared.txt")).unwrap(), "original\n");

@@ -213,7 +213,25 @@ fn status_commands_cover_both_forms_of_the_protocol() {
     assert_eq!(emitted.stdout, b"\x1b]7501;blocked;agent=mybot;message=ok%3B go?\x07");
     assert_eq!(env.run(&["server", "status"]).status.code(), Some(1), "emit did not start a daemon");
 
-    env.ok(&["workspace", "create"]);
+    // A hook that reports from outside a pane does nothing, and succeeds.
+    let outside = env.run(&["status", "set", "working"]);
+    assert_eq!(outside.status.code(), Some(0));
+    assert!(outside.stdout.is_empty() && outside.stderr.is_empty());
+    assert_eq!(env.run(&["status", "clear"]).status.code(), Some(0));
+    assert_eq!(env.run(&["server", "status"]).status.code(), Some(1), "a report did not start a daemon");
+    // Naming a pane is a real request, so then a missing daemon is an error.
+    assert_eq!(env.run(&["status", "set", "working", "--pane", "p1"]).status.code(), Some(1));
+
+    // Inside a pane the same command reports for that pane.
+    env.ok(&["workspace", "create", "--name", "hooks"]);
+    env.ok(&["pane", "run", "--pane", "p1", "agent-ctl status set working --message from-a-hook; sleep 4"]);
+    let reached = env.run(&["agent", "wait", "p1", "--until", "working", "--timeout", "10000"]);
+    assert_eq!(reached.status.code(), Some(0));
+    let pane = env.json(&["pane", "get", "p1"]);
+    assert_eq!(pane["state"]["source"], "report");
+    assert_eq!(pane["state"]["message"], "from-a-hook");
+    env.ok(&["pane", "send-keys", "--pane", "p1", "C-c"]);
+
     assert_eq!(env.ok(&["status", "set", "blocked", "--pane", "p1", "--message", "approve the plan"]), "blocked");
     let pane = env.json(&["pane", "get", "p1"]);
     assert_eq!(pane["state"]["source"], "report");
