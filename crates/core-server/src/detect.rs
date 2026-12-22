@@ -19,9 +19,7 @@ use crate::procinfo;
 use crate::shared::{CfgState, Shared};
 use paddock_config::{CompiledRule, DetectionConfig};
 use paddock_proto::osc::StatusReport;
-use paddock_proto::{
-    AgentInfo, AgentState, DetectedBy, Event, ProcessInfo, StateInfo, StateSource,
-};
+use paddock_proto::{AgentInfo, AgentState, DetectedBy, Event, ProcessInfo, StateInfo, StateSource};
 use std::collections::HashSet;
 use std::sync::atomic::Ordering;
 use std::sync::mpsc::{Receiver, RecvTimeoutError};
@@ -100,13 +98,7 @@ impl Detect {
             }
             StatusReport::Set { state, agent, message, ttl_ms } => {
                 self.reported = Some(Reported {
-                    info: StateInfo {
-                        state,
-                        source,
-                        rule: None,
-                        message,
-                        since_ms: paddock_proto::now_ms(),
-                    },
+                    info: StateInfo { state, source, rule: None, message, since_ms: paddock_proto::now_ms() },
                     expires: ttl_ms.map(|ms| Instant::now() + Duration::from_millis(ms)),
                     // Bound at the next look at the foreground process: what
                     // is known right now may predate the reporter's start.
@@ -133,7 +125,10 @@ enum Raw {
     Blocked,
     /// At rest. `finished` forces `done` even if no work was observed (an
     /// explicit "done" report); `ack` forces `idle` (an explicit "idle").
-    Rest { finished: bool, ack: bool },
+    Rest {
+        finished: bool,
+        ack: bool,
+    },
 }
 
 struct Reading {
@@ -192,22 +187,14 @@ fn classify(pane: &Pane, d: &mut Detect, facts: &PaneFacts, cfg: &CfgState) -> R
             d.notes.push("the reported state expired (ttl)".into());
             d.reported = None;
         } else {
-            d.notes.push(format!(
-                "the program reported `{}` ({:?})",
-                reported.info.state, reported.info.source
-            ));
+            d.notes.push(format!("the program reported `{}` ({:?})", reported.info.state, reported.info.source));
             let raw = match reported.info.state {
                 AgentState::Working => Raw::Working,
                 AgentState::Blocked => Raw::Blocked,
                 AgentState::Done => Raw::Rest { finished: true, ack: false },
                 AgentState::Idle => Raw::Rest { finished: false, ack: true },
             };
-            return Reading {
-                raw,
-                source: reported.info.source,
-                rule: None,
-                message: reported.info.message.clone(),
-            };
+            return Reading { raw, source: reported.info.source, rule: None, message: reported.info.message.clone() };
         }
     }
 
@@ -237,10 +224,7 @@ fn classify(pane: &Pane, d: &mut Detect, facts: &PaneFacts, cfg: &CfgState) -> R
         // 3. Activity.
         let use_activity = kind.map(|k| k.activity).unwrap_or(true);
         if use_activity && active {
-            d.notes.push(format!(
-                "output {} ms ago counts as activity",
-                facts.output_age.unwrap_or(0)
-            ));
+            d.notes.push(format!("output {} ms ago counts as activity", facts.output_age.unwrap_or(0)));
             return Reading::new(Raw::Working, StateSource::Activity);
         }
         d.notes.push("no rule matched and no recent activity: at rest".into());
@@ -298,10 +282,8 @@ fn step(d: &mut Detect, reading: Reading, viewed: bool, det: &DetectionConfig) -
                     // A screen or activity reading can miss for a moment
                     // while the program repaints. Do not leave `working`
                     // until the pane has looked at rest for a while.
-                    let heuristic_before =
-                        matches!(d.state.source, StateSource::Screen | StateSource::Activity);
-                    let heuristic_now =
-                        matches!(reading.source, StateSource::Screen | StateSource::Default);
+                    let heuristic_before = matches!(d.state.source, StateSource::Screen | StateSource::Activity);
+                    let heuristic_now = matches!(reading.source, StateSource::Screen | StateSource::Default);
                     if heuristic_before
                         && heuristic_now
                         && now.duration_since(since) < Duration::from_millis(det.rest_debounce_ms)
@@ -362,7 +344,17 @@ fn step(d: &mut Detect, reading: Reading, viewed: bool, det: &DetectionConfig) -
 }
 
 /// Updates what is known about the pane's foreground process and agent.
-fn inspect_process(pane: &Pane, d: &mut Detect, table: &procinfo::Table, pgid: i32, pid: Option<u32>, is_shell: bool, cfg: &CfgState, events: &mut Vec<Event>) {
+#[allow(clippy::too_many_arguments)]
+fn inspect_process(
+    pane: &Pane,
+    d: &mut Detect,
+    table: &procinfo::Table,
+    pgid: i32,
+    pid: Option<u32>,
+    is_shell: bool,
+    cfg: &CfgState,
+    events: &mut Vec<Event>,
+) {
     let group = table.group(pgid);
     let leader = group.first().cloned();
     let at_prompt = is_shell && pid.is_some_and(|p| p as i32 == pgid);
@@ -388,9 +380,7 @@ fn inspect_process(pane: &Pane, d: &mut Detect, table: &procinfo::Table, pgid: i
     if running {
         let found = if let Some(kind) = &d.declared_kind {
             Some((kind.clone(), DetectedBy::Started))
-        } else if let Some(kind) = leader
-            .as_ref()
-            .and_then(|p| procinfo::environ_var(p.pid, paddock_proto::env::AGENT))
+        } else if let Some(kind) = leader.as_ref().and_then(|p| procinfo::environ_var(p.pid, paddock_proto::env::AGENT))
         {
             Some((kind, DetectedBy::Env))
         } else if let Some(kind) = cfg.agents.detect(&group) {
@@ -416,21 +406,15 @@ fn inspect_process(pane: &Pane, d: &mut Detect, table: &procinfo::Table, pgid: i
     let was_running = was.as_ref().filter(|a| a.running);
     let now_running = now.as_ref().filter(|a| a.running);
     match (was_running, now_running) {
-        (None, Some(a)) => events.push(Event::AgentDetected {
-            pane: pane.id.clone(),
-            kind: a.kind.clone(),
-            name: a.name.clone(),
-        }),
-        (Some(a), None) => events.push(Event::AgentExited {
-            pane: pane.id.clone(),
-            kind: a.kind.clone(),
-            name: a.name.clone(),
-        }),
-        (Some(a), Some(b)) if a.kind != b.kind => events.push(Event::AgentDetected {
-            pane: pane.id.clone(),
-            kind: b.kind.clone(),
-            name: b.name.clone(),
-        }),
+        (None, Some(a)) => {
+            events.push(Event::AgentDetected { pane: pane.id.clone(), kind: a.kind.clone(), name: a.name.clone() })
+        }
+        (Some(a), None) => {
+            events.push(Event::AgentExited { pane: pane.id.clone(), kind: a.kind.clone(), name: a.name.clone() })
+        }
+        (Some(a), Some(b)) if a.kind != b.kind => {
+            events.push(Event::AgentDetected { pane: pane.id.clone(), kind: b.kind.clone(), name: b.name.clone() })
+        }
         _ => {}
     }
     d.agent = now;
@@ -455,12 +439,8 @@ pub fn tick(shared: &Arc<Shared>) {
         if !pane.is_alive() {
             continue;
         }
-        let is_due = pane
-            .detect
-            .lock()
-            .unwrap()
-            .last_process_poll
-            .is_none_or(|t| now.duration_since(t) >= process_interval);
+        let is_due =
+            pane.detect.lock().unwrap().last_process_poll.is_none_or(|t| now.duration_since(t) >= process_interval);
         if is_due {
             if let Some(pgid) = pane.foreground_pgid() {
                 due.push((i, pgid));
@@ -488,14 +468,7 @@ pub fn tick(shared: &Arc<Shared>) {
         }
         let (alive, is_shell, pid, tab, workspace, session) = {
             let meta = pane.meta.lock().unwrap();
-            (
-                meta.alive,
-                meta.is_shell,
-                meta.pid,
-                meta.tab.clone(),
-                meta.workspace.clone(),
-                meta.session.clone(),
-            )
+            (meta.alive, meta.is_shell, meta.pid, meta.tab.clone(), meta.workspace.clone(), meta.session.clone())
         };
         let last_output = pane.last_output.load(Ordering::Relaxed);
         let last_input = pane.last_input.load(Ordering::Relaxed);
@@ -684,12 +657,8 @@ mod tests {
     #[test]
     fn message_change_alone_is_reported() {
         let mut d = Detect::new();
-        let blocked = |m: &str| Reading {
-            raw: Raw::Blocked,
-            source: StateSource::Osc,
-            rule: None,
-            message: Some(m.into()),
-        };
+        let blocked =
+            |m: &str| Reading { raw: Raw::Blocked, source: StateSource::Osc, rule: None, message: Some(m.into()) };
         assert!(step(&mut d, blocked("run tests?"), false, &det()).is_some());
         assert!(step(&mut d, blocked("run tests?"), false, &det()).is_none());
         assert_eq!(step(&mut d, blocked("delete file?"), false, &det()), Some(AgentState::Blocked));

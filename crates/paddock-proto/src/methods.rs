@@ -493,9 +493,11 @@ pub struct PaneWaitOutputParams {
     /// How many recent lines to search. Defaults to 200.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub lines: Option<u32>,
-    /// Also accept a line that was already on screen when the call started.
-    /// Off by default, so a result left over from an earlier run is not
-    /// mistaken for the new one.
+    /// Also accept a line that was already on screen. Off by default: only
+    /// lines that appeared after the last command was sent to the pane with
+    /// `pane.run`, `pane.send_text` (with `enter`) or `agent.prompt` count,
+    /// or after this call started if there was none. That way a result left
+    /// over from an earlier run is not mistaken for the new one.
     #[serde(default)]
     pub include_existing: bool,
 }

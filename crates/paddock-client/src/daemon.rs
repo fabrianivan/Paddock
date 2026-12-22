@@ -61,12 +61,7 @@ pub fn spawn_detached(socket: &str) -> io::Result<()> {
     std::fs::create_dir_all(&state)?;
     let log = std::fs::OpenOptions::new().create(true).append(true).open(log_path())?;
     let mut command = Command::new(daemon_binary());
-    command
-        .arg("--socket")
-        .arg(socket)
-        .stdin(Stdio::null())
-        .stdout(log.try_clone()?)
-        .stderr(log);
+    command.arg("--socket").arg(socket).stdin(Stdio::null()).stdout(log.try_clone()?).stderr(log);
     // The daemon must not think it lives inside a pane.
     for var in [
         paddock_proto::env::PANE,
@@ -78,9 +73,10 @@ pub fn spawn_detached(socket: &str) -> io::Result<()> {
         command.env_remove(var);
     }
     detach(&mut command);
-    command.spawn().map(|_| ()).map_err(|e| {
-        io::Error::new(e.kind(), format!("cannot start {}: {e}", daemon_binary().display()))
-    })
+    command
+        .spawn()
+        .map(|_| ())
+        .map_err(|e| io::Error::new(e.kind(), format!("cannot start {}: {e}", daemon_binary().display())))
 }
 
 #[cfg(unix)]

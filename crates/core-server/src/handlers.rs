@@ -37,8 +37,8 @@ pub const BLOCKING: &[&str] = &[
 
 fn run<M: Method>(params: Value, f: impl FnOnce(M::Params) -> Res<M::Result>) -> Res<Value> {
     let params = if params.is_null() { Value::Object(Default::default()) } else { params };
-    let params: M::Params = serde_json::from_value(params)
-        .map_err(|e| RpcError::invalid_params(format!("{}: {e}", M::NAME)))?;
+    let params: M::Params =
+        serde_json::from_value(params).map_err(|e| RpcError::invalid_params(format!("{}: {e}", M::NAME)))?;
     let result = f(params)?;
     serde_json::to_value(result).map_err(|e| RpcError::internal(e.to_string()))
 }
@@ -157,6 +157,7 @@ pub fn dispatch(shared: &Arc<Shared>, method: &str, params: Value) -> Res<Value>
             let mut bytes = if paste { keys::bracketed_paste(&p.text) } else { p.text.into_bytes() };
             if p.enter {
                 bytes.push(b'\r');
+                pane.mark_baseline();
             }
             Ok(WriteResult { bytes: pane.write(s, &bytes)? })
         }),
@@ -169,6 +170,7 @@ pub fn dispatch(shared: &Arc<Shared>, method: &str, params: Value) -> Res<Value>
             let pane = s.core.lock().unwrap().pane(p.pane.as_deref())?;
             let mut bytes = p.command.into_bytes();
             bytes.push(b'\r');
+            pane.mark_baseline();
             Ok(WriteResult { bytes: pane.write(s, &bytes)? })
         }),
         PaneRead::NAME => run::<PaneRead>(params, |p| {
@@ -314,9 +316,7 @@ fn focus_set(shared: &Arc<Shared>, p: FocusParams) -> Res<Focus> {
         let before = core.focus();
         if let Some(pane_id) = &p.pane {
             let pane = core.pane(Some(pane_id))?;
-            let pos = core
-                .pane_tab_pos(&pane.id)
-                .ok_or_else(|| RpcError::not_found("pane", pane_id))?;
+            let pos = core.pane_tab_pos(&pane.id).ok_or_else(|| RpcError::not_found("pane", pane_id))?;
             core.tab_mut(pos).focused_pane = Some(pane.id.clone());
             core.focus_tab(pos);
         } else if let Some(tab) = &p.tab {
@@ -393,12 +393,7 @@ fn session_close(shared: &Arc<Shared>, p: SessionRef) -> Res<CloseResult> {
     let panes: Vec<String> = {
         let core = shared.core.lock().unwrap();
         let si = core.session_index(Some(&p.session))?;
-        core.sessions[si]
-            .workspaces
-            .iter()
-            .flat_map(|w| w.tabs.iter())
-            .flat_map(|t| t.panes.iter().cloned())
-            .collect()
+        core.sessions[si].workspaces.iter().flat_map(|w| w.tabs.iter()).flat_map(|t| t.panes.iter().cloned()).collect()
     };
     let closed = close_panes(shared, &panes);
     {
@@ -452,11 +447,7 @@ fn close_panes(shared: &Arc<Shared>, pane_ids: &[String]) -> u32 {
 
 fn resolve_dir(text: &str) -> Res<PathBuf> {
     let path = paddock_config::expand_tilde(text);
-    let path = if path.is_absolute() {
-        path
-    } else {
-        std::env::current_dir().map(|d| d.join(&path)).unwrap_or(path)
-    };
+    let path = if path.is_absolute() { path } else { std::env::current_dir().map(|d| d.join(&path)).unwrap_or(path) };
     let path = path.canonicalize().map_err(|e| RpcError::invalid_params(format!("{}: {e}", path.display())))?;
     if !path.is_dir() {
         return Err(RpcError::invalid_params(format!("not a directory: {}", path.display())));
@@ -612,14 +603,30 @@ fn deadline(timeout_ms: Option<u64>, default_ms: u64) -> Option<Instant> {
 fn pane_wait_output(shared: &Arc<Shared>, p: PaneWaitOutputParams) -> Res<WaitOutputResult> {
     let regex = regex::Regex::new(&p.regex).map_err(|e| RpcError::invalid_params(format!("regex: {e}")))?;
     let pane = shared.core.lock().unwrap().pane(p.pane.as_deref())?;
-    let lines = p.lines.unwrap_or(200).clamp(1, 20_000) as usize;
+    let baseline = if p.include_existing { None } else { pane.baseline() };
+    let mut lines = p.lines.unwrap_or(200).clamp(1, 20_000) as usize;
+    if baseline.is_some() {
+        // Never look further back than the baseline remembers, or text older
+        // than it would pass for new.
+        lines = lines.min(crate::pane::BASELINE_LINES);
+    }
     let started = Instant::now();
     let limit = deadline(p.timeout_ms, 60_000);
     let matching = |pane: &Pane| -> Vec<String> {
         pane.read_text(lines, ReadSource::RecentUnwrapped).into_iter().filter(|l| regex.is_match(l)).collect()
     };
-    // Lines that already matched before the call do not count, unless asked.
-    let before = if p.include_existing { Vec::new() } else { matching(&pane) };
+    // Lines that were on screen before do not count, unless asked. "Before"
+    // is the moment the last command was sent to the pane through the API,
+    // so `pane.run` followed by this call cannot miss a quick answer. With
+    // no such command it is the moment this call started.
+    let before: Vec<String> = if p.include_existing {
+        Vec::new()
+    } else {
+        match baseline {
+            Some(lines) => lines.into_iter().filter(|l| regex.is_match(l)).collect(),
+            None => matching(&pane),
+        }
+    };
     loop {
         let now = matching(&pane);
         let fresh = if now.len() > before.len() {
@@ -683,7 +690,11 @@ fn build_node(
             let dir = match cwd {
                 Some(rel) => {
                     let p = paddock_config::expand_tilde(rel);
-                    if p.is_absolute() { p } else { root.join(p) }
+                    if p.is_absolute() {
+                        p
+                    } else {
+                        root.join(p)
+                    }
                 }
                 None => root.to_path_buf(),
             };
@@ -766,7 +777,12 @@ fn build_tabs(
     Ok(built)
 }
 
-fn single_tab(name: Option<&str>, command: Option<Vec<String>>, cwd: Option<String>, env: BTreeMap<String, String>) -> LayoutSpec {
+fn single_tab(
+    name: Option<&str>,
+    command: Option<Vec<String>>,
+    cwd: Option<String>,
+    env: BTreeMap<String, String>,
+) -> LayoutSpec {
     LayoutSpec {
         description: None,
         tabs: vec![TabSpec {
@@ -826,10 +842,7 @@ fn tab_create(shared: &Arc<Shared>, p: TabCreateParams) -> Res<TabInfo> {
     };
     let wanted = match p.name.as_deref().map(str::trim).filter(|n| !n.is_empty()) {
         Some(name) => name.to_string(),
-        None => (names.len() + 1..)
-            .map(|i| format!("tab-{i}"))
-            .find(|n| !names.contains(n))
-            .expect("unbounded"),
+        None => (names.len() + 1..).map(|i| format!("tab-{i}")).find(|n| !names.contains(n)).expect("unbounded"),
     };
     let spec = single_tab(Some(&wanted), p.command, p.cwd, p.env);
     let mut built = build_tabs(shared, &spec, &session, &workspace, &root, &names)?;
@@ -905,12 +918,7 @@ struct NewWorkspace {
 fn open_workspace(shared: &Arc<Shared>, new: NewWorkspace) -> Res<WorkspaceInfo> {
     let cfg = shared.config();
     let spec = match &new.layout {
-        Some(name) => cfg
-            .loaded
-            .layouts
-            .get(name)
-            .cloned()
-            .ok_or_else(|| RpcError::not_found("layout", name))?,
+        Some(name) => cfg.loaded.layouts.get(name).cloned().ok_or_else(|| RpcError::not_found("layout", name))?,
         None => single_tab(Some("main"), None, None, BTreeMap::new()),
     };
     if spec.tabs.is_empty() {
@@ -922,16 +930,13 @@ fn open_workspace(shared: &Arc<Shared>, new: NewWorkspace) -> Res<WorkspaceInfo>
             Path::new(&wt.repo).file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default(),
             git::sanitize(&wt.branch)
         ),
-        None => new
-            .path
-            .file_name()
-            .map(|n| n.to_string_lossy().into_owned())
-            .unwrap_or_else(|| "workspace".into()),
+        None => new.path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_else(|| "workspace".into()),
     };
     let (session_id, workspace_id, name) = {
         let mut core = shared.core.lock().unwrap();
         let si = core.session_index(new.session.as_deref())?;
-        let wanted = new.name.as_deref().map(str::trim).filter(|n| !n.is_empty()).unwrap_or(&default_name).replace('/', "-");
+        let wanted =
+            new.name.as_deref().map(str::trim).filter(|n| !n.is_empty()).unwrap_or(&default_name).replace('/', "-");
         let name = core.free_workspace_name(si, &wanted);
         (core.sessions[si].id.clone(), core.new_workspace_id(), name)
     };
@@ -1088,12 +1093,8 @@ fn worktree_list(shared: &Arc<Shared>, p: WorktreeListParams) -> Res<WorktreeLis
     let core = shared.core.lock().unwrap();
     for entry in &mut worktrees {
         let path = Path::new(&entry.path).canonicalize().unwrap_or_else(|_| PathBuf::from(&entry.path));
-        entry.workspace = core
-            .sessions
-            .iter()
-            .flat_map(|s| s.workspaces.iter())
-            .find(|w| w.path == path)
-            .map(|w| w.id.clone());
+        entry.workspace =
+            core.sessions.iter().flat_map(|s| s.workspaces.iter()).find(|w| w.path == path).map(|w| w.id.clone());
     }
     Ok(WorktreeListResult { worktrees })
 }
@@ -1212,14 +1213,21 @@ fn layout_apply(shared: &Arc<Shared>, p: LayoutApplyParams) -> Res<WorkspaceInfo
     let cfg = shared.config();
     let spec = match (&p.spec, &p.name) {
         (Some(spec), _) => spec.clone(),
-        (None, Some(name)) => cfg.loaded.layouts.get(name).cloned().ok_or_else(|| RpcError::not_found("layout", name))?,
+        (None, Some(name)) => {
+            cfg.loaded.layouts.get(name).cloned().ok_or_else(|| RpcError::not_found("layout", name))?
+        }
         (None, None) => return Err(RpcError::invalid_params("give name or spec")),
     };
     let (session, workspace, root, names) = {
         let core = shared.core.lock().unwrap();
         let (si, wi) = core.workspace_pos(Some(&p.workspace))?;
         let w = &core.sessions[si].workspaces[wi];
-        (core.sessions[si].id.clone(), w.id.clone(), w.path.clone(), w.tabs.iter().map(|t| t.name.clone()).collect::<Vec<_>>())
+        (
+            core.sessions[si].id.clone(),
+            w.id.clone(),
+            w.path.clone(),
+            w.tabs.iter().map(|t| t.name.clone()).collect::<Vec<_>>(),
+        )
     };
     let built = build_tabs(shared, &spec, &session, &workspace, &root, &names)?;
     let mut agents = Vec::new();
@@ -1260,8 +1268,7 @@ fn valid_agent_name(name: &str) -> bool {
 
 /// Quotes one word for a POSIX shell.
 pub fn shell_quote(word: &str) -> String {
-    let safe = !word.is_empty()
-        && word.chars().all(|c| c.is_ascii_alphanumeric() || "-_./=:@%+,".contains(c));
+    let safe = !word.is_empty() && word.chars().all(|c| c.is_ascii_alphanumeric() || "-_./=:@%+,".contains(c));
     if safe {
         word.to_string()
     } else {
@@ -1510,6 +1517,7 @@ fn agent_prompt(shared: &Arc<Shared>, p: AgentPromptParams) -> Res<AgentPromptRe
         // Without bracketed paste a newline would submit early.
         p.text.replace(['\r', '\n'], " ").into_bytes()
     };
+    pane.mark_baseline();
     pane.write(shared, &bytes)?;
     if p.submit {
         std::thread::sleep(Duration::from_millis(rules.submit_delay_ms.min(5000)));

@@ -88,12 +88,21 @@ pub enum ServerCmd {
 
 #[derive(Subcommand)]
 pub enum SessionCmd {
-    Create { name: Option<String> },
+    Create {
+        name: Option<String>,
+    },
     List,
-    Rename { session: String, name: String },
+    Rename {
+        session: String,
+        name: String,
+    },
     /// Close a session and every pane in it
-    Close { session: String },
-    Focus { session: String },
+    Close {
+        session: String,
+    },
+    Focus {
+        session: String,
+    },
 }
 
 #[derive(Subcommand)]
@@ -129,8 +138,13 @@ pub enum WorkspaceCmd {
         #[arg(long)]
         session: Option<String>,
     },
-    Get { workspace: Option<String> },
-    Rename { workspace: String, name: String },
+    Get {
+        workspace: Option<String>,
+    },
+    Rename {
+        workspace: String,
+        name: String,
+    },
     /// Close a workspace and its panes
     Close {
         workspace: String,
@@ -141,7 +155,9 @@ pub enum WorkspaceCmd {
         #[arg(long)]
         force: bool,
     },
-    Focus { workspace: String },
+    Focus {
+        workspace: String,
+    },
 }
 
 #[derive(Subcommand)]
@@ -203,9 +219,16 @@ pub enum TabCmd {
         #[arg(long)]
         workspace: Option<String>,
     },
-    Rename { tab: String, name: String },
-    Close { tab: String },
-    Focus { tab: String },
+    Rename {
+        tab: String,
+        name: String,
+    },
+    Close {
+        tab: String,
+    },
+    Focus {
+        tab: String,
+    },
 }
 
 #[derive(Subcommand)]
@@ -239,12 +262,22 @@ pub enum PaneCmd {
         #[arg(long)]
         tab: Option<String>,
     },
-    Get { pane: Option<String> },
+    Get {
+        pane: Option<String>,
+    },
     /// Print the id of the pane this command runs in
     Current,
-    Close { pane: Option<String> },
-    Focus { pane: String },
-    Resize { pane: String, rows: u16, cols: u16 },
+    Close {
+        pane: Option<String>,
+    },
+    Focus {
+        pane: String,
+    },
+    Resize {
+        pane: String,
+        rows: u16,
+        cols: u16,
+    },
     Rename {
         title: String,
         #[arg(long)]
@@ -329,7 +362,9 @@ pub enum AgentCmd {
         #[arg(long)]
         workspace: Option<String>,
     },
-    Get { agent: String },
+    Get {
+        agent: String,
+    },
     /// Inject a prompt into an agent's terminal ("-" reads it from stdin)
     Prompt {
         agent: String,
@@ -380,9 +415,14 @@ pub enum AgentCmd {
         #[arg(long)]
         kill: bool,
     },
-    Rename { agent: String, name: String },
+    Rename {
+        agent: String,
+        name: String,
+    },
     /// Show why an agent is in its current state
-    Explain { agent: Option<String> },
+    Explain {
+        agent: Option<String>,
+    },
 }
 
 #[derive(Subcommand)]

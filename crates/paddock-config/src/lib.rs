@@ -21,6 +21,8 @@ pub mod paths;
 pub mod types;
 
 pub use keys::{parse_key, parse_sequence, Key, KeyName};
-pub use load::{builtin_agents, init_dir, load, ColorSpec, CompiledAgents, CompiledKind, CompiledRule, Loaded, EVENT_TYPES};
+pub use load::{
+    builtin_agents, init_dir, load, ColorSpec, CompiledAgents, CompiledKind, CompiledRule, Loaded, EVENT_TYPES,
+};
 pub use paths::*;
 pub use types::*;

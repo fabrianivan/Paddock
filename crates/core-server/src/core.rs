@@ -161,9 +161,7 @@ impl Core {
                     .as_ref()
                     .and_then(|id| s.workspaces.iter().position(|w| &w.id == id))
                     .or(if s.workspaces.is_empty() { None } else { Some(0) })
-                    .ok_or_else(|| {
-                        RpcError::new(ErrorKind::NotFound, "no workspace is open; create one first")
-                    })?;
+                    .ok_or_else(|| RpcError::new(ErrorKind::NotFound, "no workspace is open; create one first"))?;
                 Ok((si, wi))
             }
         }
@@ -382,8 +380,7 @@ impl Core {
 
     pub fn session_info(&self, si: usize) -> SessionInfo {
         let s = &self.sessions[si];
-        let workspaces: Vec<WorkspaceInfo> =
-            (0..s.workspaces.len()).map(|wi| self.workspace_info(si, wi)).collect();
+        let workspaces: Vec<WorkspaceInfo> = (0..s.workspaces.len()).map(|wi| self.workspace_info(si, wi)).collect();
         let mut rollup = Rollup::default();
         for w in &workspaces {
             rollup.merge(&w.rollup);

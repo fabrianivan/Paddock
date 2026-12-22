@@ -33,8 +33,7 @@ pub enum AgentState {
 }
 
 impl AgentState {
-    pub const ALL: [AgentState; 4] =
-        [AgentState::Working, AgentState::Blocked, AgentState::Done, AgentState::Idle];
+    pub const ALL: [AgentState; 4] = [AgentState::Working, AgentState::Blocked, AgentState::Done, AgentState::Idle];
 
     pub fn as_str(self) -> &'static str {
         match self {
@@ -74,7 +73,8 @@ impl AgentState {
 
 impl std::fmt::Display for AgentState {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str(self.as_str())
+        // `pad` honours width and alignment, so `{:<8}` lines up in tables.
+        f.pad(self.as_str())
     }
 }
 
@@ -310,8 +310,7 @@ impl Layout {
             }
             Layout::Pane { .. } => false,
             Layout::Split { first, second, .. } => {
-                first.split(target, new_pane, direction, ratio)
-                    || second.split(target, new_pane, direction, ratio)
+                first.split(target, new_pane, direction, ratio) || second.split(target, new_pane, direction, ratio)
             }
         }
     }
@@ -322,19 +321,12 @@ impl Layout {
         match self {
             Layout::Pane { pane } if pane == target => None,
             leaf @ Layout::Pane { .. } => Some(leaf),
-            Layout::Split { direction, ratio, first, second } => {
-                match (first.remove(target), second.remove(target)) {
-                    (Some(a), Some(b)) => Some(Layout::Split {
-                        direction,
-                        ratio,
-                        first: Box::new(a),
-                        second: Box::new(b),
-                    }),
-                    (Some(a), None) => Some(a),
-                    (None, Some(b)) => Some(b),
-                    (None, None) => None,
-                }
-            }
+            Layout::Split { direction, ratio, first, second } => match (first.remove(target), second.remove(target)) {
+                (Some(a), Some(b)) => Some(Layout::Split { direction, ratio, first: Box::new(a), second: Box::new(b) }),
+                (Some(a), None) => Some(a),
+                (None, Some(b)) => Some(b),
+                (None, None) => None,
+            },
         }
     }
 
@@ -453,11 +445,7 @@ pub struct Tree {
 
 impl Tree {
     pub fn panes(&self) -> impl Iterator<Item = &PaneInfo> {
-        self.sessions
-            .iter()
-            .flat_map(|s| s.workspaces.iter())
-            .flat_map(|w| w.tabs.iter())
-            .flat_map(|t| t.panes.iter())
+        self.sessions.iter().flat_map(|s| s.workspaces.iter()).flat_map(|w| w.tabs.iter()).flat_map(|t| t.panes.iter())
     }
 
     pub fn tabs(&self) -> impl Iterator<Item = &TabInfo> {

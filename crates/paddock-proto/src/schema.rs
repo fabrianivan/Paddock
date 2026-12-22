@@ -30,10 +30,8 @@ pub fn openrpc() -> Value {
         })
         .collect();
 
-    let errors: Vec<Value> = ErrorKind::ALL
-        .iter()
-        .map(|k| json!({ "code": k.code(), "message": k.as_str() }))
-        .collect();
+    let errors: Vec<Value> =
+        ErrorKind::ALL.iter().map(|k| json!({ "code": k.code(), "message": k.as_str() })).collect();
 
     json!({
         "openrpc": "1.3.2",
@@ -41,7 +39,6 @@ pub fn openrpc() -> Value {
             "title": "paddock core-server",
             "version": env!("CARGO_PKG_VERSION"),
             "description": "Local JSON-RPC 2.0 API of the paddock daemon. One JSON object per line over a Unix domain socket (Windows: named pipe). The socket path is in $PADDOCK_SOCKET inside every pane.",
-            "license": { "name": "Apache-2.0" },
         },
         "x-protocol-version": PROTOCOL_VERSION,
         "x-transport": {
@@ -99,7 +96,9 @@ pub fn markdown() -> String {
     let doc = openrpc();
     let mut out = String::new();
     out.push_str("# paddock JSON-RPC API\n\n");
-    out.push_str("Generated from `crates/paddock-proto`. Do not edit by hand: run `agent-ctl api schema --markdown`.\n\n");
+    out.push_str(
+        "Generated from `crates/paddock-proto`. Do not edit by hand: run `agent-ctl api schema --markdown`.\n\n",
+    );
     out.push_str("One JSON object per line. Example:\n\n```json\n");
     out.push_str("{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"pane.split\",\"params\":{\"pane\":\"p1\",\"direction\":\"right\"}}\n");
     out.push_str("{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"id\":\"p2\",\"tab\":\"t1\", \"...\":\"...\"}}\n```\n\n");
@@ -162,8 +161,7 @@ fn type_label(schema: &Value) -> String {
         return format!("`{}`", reference.rsplit('/').next().unwrap_or(""));
     }
     if let Some(any) = schema.get("anyOf").and_then(Value::as_array) {
-        let parts: Vec<String> =
-            any.iter().map(type_label).filter(|s| s != "null").collect();
+        let parts: Vec<String> = any.iter().map(type_label).filter(|s| s != "null").collect();
         return parts.join(" or ");
     }
     match schema.get("type") {
@@ -187,8 +185,7 @@ mod tests {
     #[test]
     fn document_lists_every_method_once() {
         let doc = openrpc();
-        let names: Vec<&str> =
-            doc["methods"].as_array().unwrap().iter().map(|m| m["name"].as_str().unwrap()).collect();
+        let names: Vec<&str> = doc["methods"].as_array().unwrap().iter().map(|m| m["name"].as_str().unwrap()).collect();
         assert_eq!(names, crate::METHOD_NAMES);
         let mut sorted = names.clone();
         sorted.sort_unstable();

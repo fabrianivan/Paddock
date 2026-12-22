@@ -11,8 +11,7 @@ pub mod daemon;
 pub mod transport;
 
 use paddock_proto::{
-    Event, EventsSubscribe, Incoming, Method, Request, RpcError, SubscribeParams, SubscribeResult,
-    EVENT_METHOD,
+    Event, EventsSubscribe, Incoming, Method, Request, RpcError, SubscribeParams, SubscribeResult, EVENT_METHOD,
 };
 use serde_json::Value;
 use std::io::{self, BufRead, BufReader, Write};
@@ -95,7 +94,7 @@ impl Client {
                 continue;
             }
             match serde_json::from_str::<Incoming>(&line) {
-                Ok(Incoming::Response(response)) if response.id == Value::from(id) => {
+                Ok(Incoming::Response(response)) if response.id == id => {
                     return match (response.result, response.error) {
                         (_, Some(error)) => Err(ClientError::Rpc(error)),
                         (Some(result), None) => Ok(result),

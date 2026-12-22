@@ -97,9 +97,7 @@ impl Daemon {
     }
 
     fn run(&self, pane: &str, command: &str) {
-        self.client()
-            .call::<PaneRun>(&PaneRunParams { pane: Some(pane.into()), command: command.into() })
-            .unwrap();
+        self.client().call::<PaneRun>(&PaneRunParams { pane: Some(pane.into()), command: command.into() }).unwrap();
     }
 
     fn read(&self, pane: &str, source: ReadSource) -> String {
@@ -202,16 +200,12 @@ fn processes_survive_the_client_and_can_be_reattached() {
     daemon.run(&pane, "i=0; while true; do i=$((i+1)); echo tick-$i; sleep 0.1; done");
 
     // A UI attaches: it subscribes to output, then asks for a snapshot.
-    let (_, mut events) = daemon
-        .client()
-        .subscribe(SubscribeParams { topics: vec![Topic::Output], panes: None, ui: true })
-        .unwrap();
+    let (_, mut events) =
+        daemon.client().subscribe(SubscribeParams { topics: vec![Topic::Output], panes: None, ui: true }).unwrap();
     let mut seen = String::new();
     while !seen.contains("tick-3") {
         if let Some(Event::PaneOutput { data, .. }) = events.next_event().unwrap() {
-            seen.push_str(&String::from_utf8_lossy(
-                &base64::engine::general_purpose::STANDARD.decode(data).unwrap(),
-            ));
+            seen.push_str(&String::from_utf8_lossy(&base64::engine::general_purpose::STANDARD.decode(data).unwrap()));
         }
     }
     let pid = daemon.pane(&pane).pid.expect("the pane has a process");
@@ -235,10 +229,8 @@ fn processes_survive_the_client_and_can_be_reattached() {
         .client()
         .call::<PaneSnapshotMethod>(&PaneSnapshotParams { pane: pane.clone(), scrollback: None })
         .unwrap();
-    let painted = String::from_utf8_lossy(
-        &base64::engine::general_purpose::STANDARD.decode(&snapshot.data).unwrap(),
-    )
-    .into_owned();
+    let painted = String::from_utf8_lossy(&base64::engine::general_purpose::STANDARD.decode(&snapshot.data).unwrap())
+        .into_owned();
     let last_tick = |text: &str| -> u32 {
         text.split("tick-")
             .skip(1)
@@ -256,9 +248,7 @@ fn processes_survive_the_client_and_can_be_reattached() {
                 continue;
             }
             first_seq.get_or_insert(seq);
-            live.push_str(&String::from_utf8_lossy(
-                &base64::engine::general_purpose::STANDARD.decode(data).unwrap(),
-            ));
+            live.push_str(&String::from_utf8_lossy(&base64::engine::general_purpose::STANDARD.decode(data).unwrap()));
         }
     }
     assert_eq!(first_seq, Some(snapshot.seq + 1), "no output is lost between snapshot and stream");
@@ -285,7 +275,10 @@ fn shutdown_needs_force_while_panes_run_and_then_ends_them() {
     let mut daemon = Daemon::start("shutdown");
     let (_, pane) = daemon.workspace("demo");
     let pid = daemon.pane(&pane).pid.unwrap();
-    assert_eq!(rpc_kind(daemon.client().call::<ServerShutdown>(&ShutdownParams { force: false })), ErrorKind::InvalidState);
+    assert_eq!(
+        rpc_kind(daemon.client().call::<ServerShutdown>(&ShutdownParams { force: false })),
+        ErrorKind::InvalidState
+    );
     daemon.client().call::<ServerShutdown>(&ShutdownParams { force: true }).unwrap();
     let status = daemon.child.wait().unwrap();
     assert!(status.success());
@@ -333,7 +326,10 @@ fn hierarchy_layout_and_rollups() {
     );
 
     // Panes know where they are, through the environment too.
-    daemon.run(&p3.id, "echo here=$PADDOCK_PANE_ID/$PADDOCK_TAB_ID/$PADDOCK_WORKSPACE_ID/$PADDOCK_SESSION_ID sock=$PADDOCK_SOCKET");
+    daemon.run(
+        &p3.id,
+        "echo here=$PADDOCK_PANE_ID/$PADDOCK_TAB_ID/$PADDOCK_WORKSPACE_ID/$PADDOCK_SESSION_ID sock=$PADDOCK_SOCKET",
+    );
     daemon.wait_text(&p3.id, &format!("here={}/{}/{}/{} sock={}", p3.id, t1, w.id, w.session, daemon.socket));
 
     // A second tab, addressed by "<workspace>/<name>".
@@ -368,7 +364,10 @@ fn hierarchy_layout_and_rollups() {
         .unwrap();
     assert!(matches!(tab.layout, Some(Layout::Split { ratio, .. }) if (ratio - 0.7).abs() < 1e-6));
     c.call::<TabRename>(&TabRenameParams { tab: t1.clone(), name: "Agents".into() }).unwrap();
-    assert_eq!(rpc_kind(c.call::<TabRename>(&TabRenameParams { tab: t2.id.clone(), name: "Agents".into() })), ErrorKind::AlreadyExists);
+    assert_eq!(
+        rpc_kind(c.call::<TabRename>(&TabRenameParams { tab: t2.id.clone(), name: "Agents".into() })),
+        ErrorKind::AlreadyExists
+    );
 
     // Sessions are separate namespaces.
     let s2 = c.call::<SessionCreate>(&SessionCreateParams { name: Some("side".into()) }).unwrap();
@@ -445,18 +444,21 @@ fn with_a_ui_watching_the_tab_finished_work_goes_straight_to_idle() {
     let (w, pane) = daemon.workspace("demo");
     let other = daemon
         .client()
-        .call::<TabCreate>(&TabCreateParams { workspace: Some(w.id.clone()), name: Some("bg".into()), ..Default::default() })
+        .call::<TabCreate>(&TabCreateParams {
+            workspace: Some(w.id.clone()),
+            name: Some("bg".into()),
+            ..Default::default()
+        })
         .unwrap();
     let background = other.panes[0].id.clone();
-    let (_, mut events) = daemon
-        .client()
-        .subscribe(SubscribeParams { topics: vec![Topic::State], panes: None, ui: true })
-        .unwrap();
+    let (_, mut events) =
+        daemon.client().subscribe(SubscribeParams { topics: vec![Topic::State], panes: None, ui: true }).unwrap();
     daemon.run(&pane, "sleep 0.6");
     daemon.run(&background, "sleep 0.6");
     let mut finals: BTreeMap<String, AgentState> = BTreeMap::new();
     while finals.len() < 2 {
-        if let Some(Event::PaneStateChanged { pane, old: AgentState::Working, new, .. }) = events.next_event().unwrap() {
+        if let Some(Event::PaneStateChanged { pane, old: AgentState::Working, new, .. }) = events.next_event().unwrap()
+        {
             finals.insert(pane, new.state);
         }
     }
@@ -546,19 +548,32 @@ fn screen_rules_read_an_agent_that_reports_nothing() {
     daemon.start_fake(&pane, "worker", "");
     let info = daemon.pane(&pane);
     let agent = info.agent.unwrap();
-    assert_eq!((agent.kind.as_str(), agent.name.as_deref(), agent.detected_by), ("fake", Some("worker"), DetectedBy::Started));
+    assert_eq!(
+        (agent.kind.as_str(), agent.name.as_deref(), agent.detected_by),
+        ("fake", Some("worker"), DetectedBy::Started)
+    );
     daemon.wait_state(&pane, AgentState::Idle);
 
     let mut c = daemon.client();
-    c.call::<PaneSendText>(&PaneSendTextParams { pane: Some(pane.clone()), text: "work 1.5 x".into(), enter: true, paste: None })
-        .unwrap();
+    c.call::<PaneSendText>(&PaneSendTextParams {
+        pane: Some(pane.clone()),
+        text: "work 1.5 x".into(),
+        enter: true,
+        paste: None,
+    })
+    .unwrap();
     daemon.wait_state(&pane, AgentState::Working);
     let s = daemon.pane(&pane).state;
     assert_eq!((s.source, s.rule.as_deref()), (StateSource::Screen, Some("thinking")));
     daemon.wait_state(&pane, AgentState::Done);
 
-    c.call::<PaneSendText>(&PaneSendTextParams { pane: Some(pane.clone()), text: "ask wipe the disk".into(), enter: true, paste: None })
-        .unwrap();
+    c.call::<PaneSendText>(&PaneSendTextParams {
+        pane: Some(pane.clone()),
+        text: "ask wipe the disk".into(),
+        enter: true,
+        paste: None,
+    })
+    .unwrap();
     daemon.wait_state(&pane, AgentState::Blocked);
     let explain = c.call::<AgentExplainMethod>(&AgentRef { agent: "worker".into() }).unwrap();
     assert_eq!(explain.state.rule.as_deref(), Some("permission"));
@@ -613,7 +628,14 @@ fn prompt_with_wait_blocks_until_the_agent_stops_working() {
     assert!(started.elapsed() >= Duration::from_millis(1100), "it really waited ({:?})", started.elapsed());
     assert!(!wait.timed_out && wait.observed_working);
     assert_eq!(wait.state.state, AgentState::Done);
-    let text = c.call::<AgentRead>(&AgentReadParams { agent: "helper".into(), lines: Some(4), source: ReadSource::RecentUnwrapped }).unwrap().text;
+    let text = c
+        .call::<AgentRead>(&AgentReadParams {
+            agent: "helper".into(),
+            lines: Some(4),
+            source: ReadSource::RecentUnwrapped,
+        })
+        .unwrap()
+        .text;
     assert!(text.contains("Result: write the summary"), "{text}");
 
     // A prompt that makes the agent ask for permission ends the wait as blocked.
@@ -647,11 +669,16 @@ fn prompt_with_wait_blocks_until_the_agent_stops_working() {
     let waiter = std::thread::spawn(move || {
         Client::connect(&socket)
             .unwrap()
-            .call::<AgentWait>(&AgentWaitParams { agent: "helper".into(), until: vec![AgentState::Done], timeout_ms: Some(15_000) })
+            .call::<AgentWait>(&AgentWaitParams {
+                agent: "helper".into(),
+                until: vec![AgentState::Done],
+                timeout_ms: Some(15_000),
+            })
             .unwrap()
     });
     std::thread::sleep(Duration::from_millis(200));
-    c.call::<AgentSendKeys>(&AgentSendKeysParams { agent: "helper".into(), keys: vec!["1".into(), "Enter".into()] }).unwrap();
+    c.call::<AgentSendKeys>(&AgentSendKeysParams { agent: "helper".into(), keys: vec!["1".into(), "Enter".into()] })
+        .unwrap();
     let waited = waiter.join().unwrap();
     assert!(!waited.timed_out);
     assert!(waited.state.state.at_rest());
@@ -659,7 +686,11 @@ fn prompt_with_wait_blocks_until_the_agent_stops_working() {
 
     // A wait that cannot be satisfied times out and says so.
     let timed = c
-        .call::<AgentWait>(&AgentWaitParams { agent: "helper".into(), until: vec![AgentState::Blocked], timeout_ms: Some(300) })
+        .call::<AgentWait>(&AgentWaitParams {
+            agent: "helper".into(),
+            until: vec![AgentState::Blocked],
+            timeout_ms: Some(300),
+        })
         .unwrap();
     assert!(timed.timed_out);
 }
@@ -682,10 +713,18 @@ fn a_helper_that_reports_by_escape_sequence_is_followed_without_screen_rules() {
         })
         .unwrap();
     let state = r.wait.unwrap().state;
-    assert_eq!((state.state, state.source, state.message.as_deref()), (AgentState::Blocked, StateSource::Osc, Some("ship it")));
-    c.call::<AgentSendKeys>(&AgentSendKeysParams { agent: "quiet".into(), keys: vec!["y".into(), "Enter".into()] }).unwrap();
+    assert_eq!(
+        (state.state, state.source, state.message.as_deref()),
+        (AgentState::Blocked, StateSource::Osc, Some("ship it"))
+    );
+    c.call::<AgentSendKeys>(&AgentSendKeysParams { agent: "quiet".into(), keys: vec!["y".into(), "Enter".into()] })
+        .unwrap();
     let done = c
-        .call::<AgentWait>(&AgentWaitParams { agent: "quiet".into(), until: vec![AgentState::Done], timeout_ms: Some(15_000) })
+        .call::<AgentWait>(&AgentWaitParams {
+            agent: "quiet".into(),
+            until: vec![AgentState::Done],
+            timeout_ms: Some(15_000),
+        })
         .unwrap();
     assert!(!done.timed_out);
     assert_eq!(done.state.source, StateSource::Osc);
@@ -736,7 +775,8 @@ fn agent_start_rules() {
     wait_until("ctrl-c to end the command", 10_000, || {
         !c.call::<AgentGet>(&AgentRef { agent: "custom".into() }).unwrap().running
     });
-    let renamed = c.call::<AgentRename>(&AgentRenameParams { agent: "helper".into(), name: "reviewer".into() }).unwrap();
+    let renamed =
+        c.call::<AgentRename>(&AgentRenameParams { agent: "helper".into(), name: "reviewer".into() }).unwrap();
     assert_eq!(renamed.pane, helper.pane);
     c.call::<AgentStop>(&AgentStopParams { agent: "reviewer".into(), kill: true }).unwrap();
     assert_eq!(rpc_kind(c.call::<AgentGet>(&AgentRef { agent: "reviewer".into() })), ErrorKind::NotFound);
@@ -759,22 +799,27 @@ fn read_undoes_soft_wrapping_and_reaches_into_scrollback() {
     assert!(rows.lines().any(|l| l == &long[..30]), "raw rows are 30 wide:\n{rows}");
     assert!(!rows.lines().any(|l| l == long));
     // Twelve rows scrolled off a six-row screen and are still readable, in order.
-    let numbers: Vec<u32> = unwrapped.lines().filter_map(|l| l.strip_prefix("row-")).filter_map(|n| n.parse().ok()).collect();
+    let numbers: Vec<u32> =
+        unwrapped.lines().filter_map(|l| l.strip_prefix("row-")).filter_map(|n| n.parse().ok()).collect();
     assert_eq!(numbers, (1..=12).collect::<Vec<u32>>());
     let visible = daemon.read(&pane, ReadSource::Visible);
     assert!(visible.contains("END") && !visible.contains("row-1\n"), "{visible}");
     // `lines` counts from the end.
-    let tail = c.call::<PaneRead>(&PaneReadParams { pane: Some(pane.clone()), lines: Some(2), source: ReadSource::RecentUnwrapped }).unwrap();
+    let tail = c
+        .call::<PaneRead>(&PaneReadParams {
+            pane: Some(pane.clone()),
+            lines: Some(2),
+            source: ReadSource::RecentUnwrapped,
+        })
+        .unwrap();
     assert_eq!(tail.lines, 2);
     assert!(tail.text.starts_with("END"), "{}", tail.text);
 }
 
 #[test]
-fn wait_output_ignores_what_was_already_on_screen() {
+fn wait_output_counts_only_what_came_after_the_last_command() {
     let daemon = Daemon::start("waitout");
     let (_, pane) = daemon.workspace("demo");
-    daemon.run(&pane, "echo tests passed");
-    daemon.wait_text(&pane, "tests passed\n");
     let mut c = daemon.client();
     let wait = |c: &mut Client, timeout, include_existing| {
         c.call::<PaneWaitOutput>(&PaneWaitOutputParams {
@@ -786,12 +831,42 @@ fn wait_output_ignores_what_was_already_on_screen() {
         })
         .unwrap()
     };
+
+    // The answer is on screen before the wait begins. It still counts,
+    // because it came after the command: run-then-wait has no race.
+    daemon.run(&pane, "echo tests passed");
+    daemon.wait_text(&pane, "tests passed\n");
+    let quick = wait(&mut c, 5_000, false);
+    assert_eq!(quick.line.as_deref(), Some("tests passed"));
+
+    // After the next command the old result no longer counts.
+    daemon.run(&pane, "sleep 2; echo tests failed");
     let stale = wait(&mut c, 300, false);
     assert!(stale.timed_out && !stale.matched, "the old result must not count");
-    assert!(wait(&mut c, 300, true).matched);
-    daemon.run(&pane, "sleep 0.4; echo tests failed");
-    let fresh = wait(&mut c, 10_000, false);
+    assert_eq!(wait(&mut c, 300, true).line.as_deref(), Some("tests passed"), "unless asked for");
+    let fresh = wait(&mut c, 15_000, false);
     assert_eq!(fresh.line.as_deref(), Some("tests failed"));
+}
+
+#[test]
+fn wait_output_without_a_command_counts_from_the_start_of_the_wait() {
+    let daemon = Daemon::start("waitraw");
+    let (_, pane) = daemon.workspace("demo");
+    let mut c = daemon.client();
+    // Typed by hand (raw bytes), not sent with `pane.run`.
+    let typed = base64::engine::general_purpose::STANDARD.encode("echo build ok\r");
+    c.call::<PaneWrite>(&PaneWriteParams { pane: pane.clone(), data: typed }).unwrap();
+    daemon.wait_text(&pane, "build ok\n");
+    let stale = c
+        .call::<PaneWaitOutput>(&PaneWaitOutputParams {
+            pane: Some(pane.clone()),
+            regex: "^build ok$".into(),
+            timeout_ms: Some(300),
+            lines: None,
+            include_existing: false,
+        })
+        .unwrap();
+    assert!(stale.timed_out && !stale.matched, "what was there when the wait began must not count");
 }
 
 // ---------------------------------------------------------------------------
@@ -857,7 +932,10 @@ fn worktrees_give_each_agent_its_own_checkout() {
     let listed = c.call::<WorktreeList>(&WorktreeListParams { repo: wa.path.clone() }).unwrap().worktrees;
     assert_eq!(listed.len(), 3);
     assert!(listed[0].main && listed[0].workspace.is_none());
-    assert_eq!(listed.iter().find(|w| w.branch.as_deref() == Some("agent/a")).unwrap().workspace.as_deref(), Some(wa.id.as_str()));
+    assert_eq!(
+        listed.iter().find(|w| w.branch.as_deref() == Some("agent/a")).unwrap().workspace.as_deref(),
+        Some(wa.id.as_str())
+    );
 
     // The same branch cannot be checked out twice; git's message comes through.
     let again = c.call::<WorktreeCreate>(&WorktreeCreateParams {
@@ -918,7 +996,9 @@ fn layouts_are_applied_saved_and_reloaded_from_plain_json() {
         .unwrap();
     assert_eq!(w.tabs.iter().map(|t| t.name.as_str()).collect::<Vec<_>>(), vec!["Agents", "Tests"]);
     let agents_tab = &w.tabs[0];
-    assert!(matches!(&agents_tab.layout, Some(Layout::Split { direction: Direction::Right, ratio, .. }) if (*ratio - 0.6).abs() < 1e-6));
+    assert!(
+        matches!(&agents_tab.layout, Some(Layout::Split { direction: Direction::Right, ratio, .. }) if (*ratio - 0.6).abs() < 1e-6)
+    );
     let (first, second) = (&agents_tab.panes[0], &agents_tab.panes[1]);
     assert_eq!(first.title, "impl");
     daemon.wait_text(&second.id, "side-pane");
@@ -936,7 +1016,9 @@ fn layouts_are_applied_saved_and_reloaded_from_plain_json() {
     assert!(c.call::<LayoutList>(&Empty {}).unwrap().layouts.contains(&"team2".to_string()));
 
     // Applying a layout to an existing workspace adds its tabs under fresh names.
-    let spec: LayoutSpec = serde_json::from_value(serde_json::json!({ "tabs": [{ "name": "Tests", "root": { "type": "pane" } }] })).unwrap();
+    let spec: LayoutSpec =
+        serde_json::from_value(serde_json::json!({ "tabs": [{ "name": "Tests", "root": { "type": "pane" } }] }))
+            .unwrap();
     let after = c.call::<LayoutApply>(&LayoutApplyParams { workspace: w.id, name: None, spec: Some(spec) }).unwrap();
     assert_eq!(after.tabs.iter().map(|t| t.name.as_str()).collect::<Vec<_>>(), vec!["Agents", "Tests", "Tests-2"]);
 }
@@ -946,7 +1028,11 @@ fn hooks_from_a_mod_run_on_matching_events() {
     let daemon = Daemon::start("hooks");
     let out = daemon.dir.join("hook.log");
     let hook_script = daemon.dir.join("hook.sh");
-    std::fs::write(&hook_script, format!("#!/bin/sh\nprintf 'argv:%s stdin:' \"$1\" >> {0}\ncat >> {0}\necho >> {0}\n", out.display())).unwrap();
+    std::fs::write(
+        &hook_script,
+        format!("#!/bin/sh\nprintf 'argv:%s stdin:' \"$1\" >> {0}\ncat >> {0}\necho >> {0}\n", out.display()),
+    )
+    .unwrap();
     let module = serde_json::json!({
         "name": "notify",
         "hooks": [
@@ -960,9 +1046,17 @@ fn hooks_from_a_mod_run_on_matching_events() {
     let mut c = daemon.client();
     assert_eq!(c.call::<ServerReloadConfig>(&Empty {}).unwrap().warnings, Vec::<String>::new());
     let (_, pane) = daemon.workspace("demo");
-    for (state, message) in [(AgentState::Working, None), (AgentState::Blocked, Some("ok to push?")), (AgentState::Done, None)] {
-        c.call::<PaneReportState>(&PaneReportStateParams { pane: Some(pane.clone()), state, agent: None, message: message.map(str::to_string), ttl_ms: None })
-            .unwrap();
+    for (state, message) in
+        [(AgentState::Working, None), (AgentState::Blocked, Some("ok to push?")), (AgentState::Done, None)]
+    {
+        c.call::<PaneReportState>(&PaneReportStateParams {
+            pane: Some(pane.clone()),
+            state,
+            agent: None,
+            message: message.map(str::to_string),
+            ttl_ms: None,
+        })
+        .unwrap();
     }
     wait_until("both hooks to have run", 10_000, || {
         std::fs::read_to_string(&out).is_ok_and(|t| t.contains("shell:") && t.contains("\"new\":{\"state\":\"done\""))
@@ -983,7 +1077,8 @@ fn a_bad_config_edit_is_reported_and_the_old_settings_stay() {
     assert!(guide.contains("agent-ctl config reload") && guide.contains("pane.split_right"));
     for file in ["config", "keybindings", "theme", "agents", "mod", "layout"] {
         let schema: serde_json::Value =
-            serde_json::from_str(&std::fs::read_to_string(config.join(format!("schema/{file}.schema.json"))).unwrap()).unwrap();
+            serde_json::from_str(&std::fs::read_to_string(config.join(format!("schema/{file}.schema.json"))).unwrap())
+                .unwrap();
         assert!(schema.get("properties").is_some() || schema.get("$defs").is_some(), "{file} schema");
     }
     assert!(config.join("keybindings.json").exists() && config.join("theme.json").exists());
@@ -1016,7 +1111,11 @@ fn malformed_requests_get_json_rpc_errors() {
     let unknown = exchange(r#"{"jsonrpc":"2.0","id":"abc","method":"nope.nope"}"#);
     assert_eq!((unknown["id"].as_str(), unknown["error"]["code"].as_i64()), (Some("abc"), Some(-32601)));
     assert_eq!(unknown["error"]["data"]["kind"], "method_not_found");
-    assert_eq!(exchange(r#"{"jsonrpc":"2.0","id":2,"method":"pane.split","params":{"direction":"sideways"}}"#)["error"]["code"], -32602);
+    assert_eq!(
+        exchange(r#"{"jsonrpc":"2.0","id":2,"method":"pane.split","params":{"direction":"sideways"}}"#)["error"]
+            ["code"],
+        -32602
+    );
     // A notification gets no reply, so the next reply belongs to the ping.
     raw.write_all(b"{\"jsonrpc\":\"2.0\",\"method\":\"nope.nope\"}\n").unwrap();
     let pong = exchange(r#"{"jsonrpc":"2.0","id":3,"method":"server.ping"}"#);

@@ -3,7 +3,6 @@ name = "agent-ctl"
 description = "Command-line companion for the paddock daemon"
 version.workspace = true
 edition.workspace = true
-license.workspace = true
 
 [[bin]]
 name = "agent-ctl"
@@ -16,3 +15,6 @@ paddock-client.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 clap.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true

@@ -256,9 +256,7 @@ fn check_keybindings(keybindings: &mut Keybindings, warnings: &mut Vec<String>) 
             Binding::Custom(c) => {
                 let set = [c.action.is_some(), c.run.is_some(), c.rpc.is_some()];
                 if set.iter().filter(|s| **s).count() != 1 {
-                    warnings.push(format!(
-                        "keybindings: `{seq}` needs exactly one of `action`, `run`, `rpc`"
-                    ));
+                    warnings.push(format!("keybindings: `{seq}` needs exactly one of `action`, `run`, `rpc`"));
                 }
                 c.action.as_deref()
             }
@@ -428,10 +426,7 @@ impl CompiledAgents {
         for process in processes {
             let argv0 = process.argv.first().map(|a| base_name(a));
             for kind in self.kinds.values() {
-                let hit = kind
-                    .process_names
-                    .iter()
-                    .any(|n| *n == process.name || Some(n.as_str()) == argv0);
+                let hit = kind.process_names.iter().any(|n| *n == process.name || Some(n.as_str()) == argv0);
                 if hit {
                     return Some(kind);
                 }
@@ -618,7 +613,10 @@ mod tests {
                 .name,
             "claude"
         );
-        assert_eq!(agents.detect(&[p("python3", &["python3", "/usr/bin/aider", "--model", "x"])]).unwrap().name, "aider");
+        assert_eq!(
+            agents.detect(&[p("python3", &["python3", "/usr/bin/aider", "--model", "x"])]).unwrap().name,
+            "aider"
+        );
         assert_eq!(agents.detect(&[p("codex", &["codex", "exec"])]).unwrap().name, "codex");
         assert!(agents.detect(&[p("vim", &["vim", "claude.md"])]).is_none());
         assert!(agents.detect(&[p("bash", &["bash"])]).is_none());

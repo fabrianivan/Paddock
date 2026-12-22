@@ -1,0 +1,5453 @@
+{
+  "components": {
+    "schemas": {
+      "AgentEntry": {
+        "description": "A named agent, as listed by `agent.list`.",
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "pane": {
+            "type": "string"
+          },
+          "running": {
+            "type": "boolean"
+          },
+          "session": {
+            "type": "string"
+          },
+          "started_at_ms": {
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "state": {
+            "$ref": "#/components/schemas/StateInfo"
+          },
+          "tab": {
+            "type": "string"
+          },
+          "workspace": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "kind",
+          "pane",
+          "tab",
+          "workspace",
+          "session",
+          "running",
+          "state",
+          "started_at_ms"
+        ],
+        "type": "object"
+      },
+      "AgentExplain": {
+        "description": "Why a pane is in the state it is in. For debugging detection rules.",
+        "properties": {
+          "agent": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AgentInfo"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "foreground": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProcessInfo"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "last_input_ms_ago": {
+            "format": "uint64",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "last_output_ms_ago": {
+            "format": "uint64",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "notes": {
+            "description": "One line per decision the engine took.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "pane": {
+            "type": "string"
+          },
+          "region": {
+            "description": "The screen text the rules were matched against.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "reported": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StateInfo"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The last explicit report (OSC or socket), if one is in force."
+          },
+          "shell_idle": {
+            "description": "True when the pane's own shell is in the foreground (nothing running).",
+            "type": "boolean"
+          },
+          "state": {
+            "$ref": "#/components/schemas/StateInfo"
+          }
+        },
+        "required": [
+          "pane",
+          "state",
+          "shell_idle",
+          "region",
+          "notes"
+        ],
+        "type": "object"
+      },
+      "AgentInfo": {
+        "properties": {
+          "detected_by": {
+            "$ref": "#/components/schemas/DetectedBy"
+          },
+          "kind": {
+            "description": "Agent kind, a key of `agents.json`: `claude`, `codex`, `opencode`, ...",
+            "type": "string"
+          },
+          "name": {
+            "description": "Name given with `agent.start`, unique across the daemon.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "running": {
+            "description": "False once the agent's process has left the foreground of the pane.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "kind",
+          "detected_by",
+          "running"
+        ],
+        "type": "object"
+      },
+      "AgentListParams": {
+        "properties": {
+          "session": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "workspace": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "AgentListResult": {
+        "properties": {
+          "agents": {
+            "items": {
+              "$ref": "#/components/schemas/AgentEntry"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "agents"
+        ],
+        "type": "object"
+      },
+      "AgentPromptParams": {
+        "properties": {
+          "agent": {
+            "type": "string"
+          },
+          "force": {
+            "default": false,
+            "description": "Inject even when the agent is blocked on a question.",
+            "type": "boolean"
+          },
+          "submit": {
+            "default": true,
+            "description": "Press Enter after pasting. On by default.",
+            "type": "boolean"
+          },
+          "text": {
+            "description": "The instruction. It is pasted into the agent's terminal.",
+            "type": "string"
+          },
+          "timeout_ms": {
+            "description": "Defaults to 600000 (ten minutes). 0 waits without limit.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "until": {
+            "description": "States that end the wait. Defaults to `blocked`, `done` and `idle`.",
+            "items": {
+              "$ref": "#/components/schemas/AgentState"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "wait": {
+            "default": false,
+            "description": "Block until the agent stops working: it reaches one of `until`.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "agent",
+          "text"
+        ],
+        "type": "object"
+      },
+      "AgentPromptResult": {
+        "properties": {
+          "agent": {
+            "type": "string"
+          },
+          "pane": {
+            "type": "string"
+          },
+          "state": {
+            "$ref": "#/components/schemas/StateInfo"
+          },
+          "wait": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WaitResult"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Present when `wait` was set."
+          }
+        },
+        "required": [
+          "agent",
+          "pane",
+          "state"
+        ],
+        "type": "object"
+      },
+      "AgentReadParams": {
+        "properties": {
+          "agent": {
+            "type": "string"
+          },
+          "lines": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "source": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReadSource"
+              }
+            ],
+            "default": "recent-unwrapped"
+          }
+        },
+        "required": [
+          "agent"
+        ],
+        "type": "object"
+      },
+      "AgentRef": {
+        "properties": {
+          "agent": {
+            "description": "Agent name or pane id.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "agent"
+        ],
+        "type": "object"
+      },
+      "AgentRenameParams": {
+        "properties": {
+          "agent": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "agent",
+          "name"
+        ],
+        "type": "object"
+      },
+      "AgentSendKeysParams": {
+        "properties": {
+          "agent": {
+            "type": "string"
+          },
+          "keys": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "agent",
+          "keys"
+        ],
+        "type": "object"
+      },
+      "AgentSpec": {
+        "properties": {
+          "args": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "type": "object"
+      },
+      "AgentStartParams": {
+        "properties": {
+          "args": {
+            "description": "Extra arguments appended to the kind's launch command.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "command": {
+            "description": "Replaces the kind's launch command.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "cwd": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "from_pane": {
+            "description": "Pane to split when `pane` is absent. Defaults to the focused pane.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "kind": {
+            "description": "A key of `agents.json` (`claude`, `codex`, `opencode`, `aider`, ...),\nor any label when `command` is given.",
+            "type": "string"
+          },
+          "name": {
+            "description": "Unique name: lowercase letter, then up to 31 of `a-z 0-9 _ -`.",
+            "type": "string"
+          },
+          "pane": {
+            "description": "Pane to start in. Its shell must be idle at the prompt. Without it a\nnew pane is split off `from_pane`.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "split": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Direction"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Direction of that split. Defaults to `right`."
+          }
+        },
+        "required": [
+          "name",
+          "kind"
+        ],
+        "type": "object"
+      },
+      "AgentState": {
+        "description": "The four live states of a pane.",
+        "oneOf": [
+          {
+            "const": "working",
+            "description": "Actively generating or running tools.",
+            "type": "string"
+          },
+          {
+            "const": "blocked",
+            "description": "Waiting for the user: a permission, an approval or an answer.",
+            "type": "string"
+          },
+          {
+            "const": "done",
+            "description": "The task finished and nobody has looked at the result yet.",
+            "type": "string"
+          },
+          {
+            "const": "idle",
+            "description": "No active task.",
+            "type": "string"
+          }
+        ]
+      },
+      "AgentStopParams": {
+        "properties": {
+          "agent": {
+            "type": "string"
+          },
+          "kill": {
+            "default": false,
+            "description": "Close the pane instead of sending Ctrl-C.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "agent"
+        ],
+        "type": "object"
+      },
+      "AgentWaitParams": {
+        "properties": {
+          "agent": {
+            "type": "string"
+          },
+          "timeout_ms": {
+            "description": "Defaults to 600000. 0 waits without limit.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "until": {
+            "description": "The wait ends when the agent is in any of these states. `done` and\n`idle` both mean \"at rest\" and each satisfies the other.",
+            "items": {
+              "$ref": "#/components/schemas/AgentState"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "agent",
+          "until"
+        ],
+        "type": "object"
+      },
+      "CloseResult": {
+        "properties": {
+          "closed_panes": {
+            "description": "How many panes were closed (their processes get SIGHUP).",
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "closed_panes"
+        ],
+        "type": "object"
+      },
+      "DetectedBy": {
+        "description": "How the daemon learned which agent runs in a pane.",
+        "oneOf": [
+          {
+            "const": "process",
+            "description": "Foreground process inspection matched an agent manifest.",
+            "type": "string"
+          },
+          {
+            "const": "env",
+            "description": "`PADDOCK_AGENT` in the foreground process's environment.",
+            "type": "string"
+          },
+          {
+            "const": "started",
+            "description": "Launched with `agent.start`.",
+            "type": "string"
+          },
+          {
+            "const": "report",
+            "description": "The program named itself in a status report.",
+            "type": "string"
+          }
+        ]
+      },
+      "Direction": {
+        "description": "`right` puts the new pane beside the old one, `down` puts it below.",
+        "enum": [
+          "right",
+          "down"
+        ],
+        "type": "string"
+      },
+      "Empty": {
+        "description": "A method that takes no parameters, or returns nothing.",
+        "type": "object"
+      },
+      "ErrorKind": {
+        "description": "Error codes. The first five are the standard JSON-RPC ones; the rest are\napplication errors in the range JSON-RPC reserves for servers.",
+        "oneOf": [
+          {
+            "const": "parse_error",
+            "description": "-32700: the line was not valid JSON.",
+            "type": "string"
+          },
+          {
+            "const": "invalid_request",
+            "description": "-32600: not a JSON-RPC 2.0 request object.",
+            "type": "string"
+          },
+          {
+            "const": "method_not_found",
+            "description": "-32601",
+            "type": "string"
+          },
+          {
+            "const": "invalid_params",
+            "description": "-32602",
+            "type": "string"
+          },
+          {
+            "const": "internal",
+            "description": "-32603",
+            "type": "string"
+          },
+          {
+            "const": "not_found",
+            "description": "-32001: no session, workspace, tab, pane or agent with that id or name.",
+            "type": "string"
+          },
+          {
+            "const": "already_exists",
+            "description": "-32002: the name is taken.",
+            "type": "string"
+          },
+          {
+            "const": "agent_blocked",
+            "description": "-32003: the agent is waiting for a permission or an answer, so a\nprompt was not injected. Pass `force` to inject anyway.",
+            "type": "string"
+          },
+          {
+            "const": "pane_dead",
+            "description": "-32004: the pane's process has exited.",
+            "type": "string"
+          },
+          {
+            "const": "git",
+            "description": "-32005: a `git` command failed; the message carries its stderr.",
+            "type": "string"
+          },
+          {
+            "const": "invalid_state",
+            "description": "-32006: the target is in the wrong state for this call, for example\n`agent.start` on a pane whose shell is busy.",
+            "type": "string"
+          },
+          {
+            "const": "events_lost",
+            "description": "-32007: the subscriber fell behind and its event stream was closed.",
+            "type": "string"
+          },
+          {
+            "const": "unsupported",
+            "description": "-32008: not available on this platform.",
+            "type": "string"
+          }
+        ]
+      },
+      "Event": {
+        "oneOf": [
+          {
+            "description": "Something in the hierarchy changed: fetch `tree.get` again.",
+            "properties": {
+              "reason": {
+                "type": "string"
+              },
+              "rev": {
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "type": {
+                "const": "tree.changed",
+                "type": "string"
+              }
+            },
+            "required": [
+              "type",
+              "rev",
+              "reason"
+            ],
+            "type": "object"
+          },
+          {
+            "properties": {
+              "focus": {
+                "$ref": "#/components/schemas/Focus"
+              },
+              "type": {
+                "const": "focus.changed",
+                "type": "string"
+              }
+            },
+            "required": [
+              "type",
+              "focus"
+            ],
+            "type": "object"
+          },
+          {
+            "properties": {
+              "pane": {
+                "type": "string"
+              },
+              "session": {
+                "type": "string"
+              },
+              "tab": {
+                "type": "string"
+              },
+              "type": {
+                "const": "pane.created",
+                "type": "string"
+              },
+              "workspace": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "type",
+              "pane",
+              "tab",
+              "workspace",
+              "session"
+            ],
+            "type": "object"
+          },
+          {
+            "properties": {
+              "pane": {
+                "type": "string"
+              },
+              "session": {
+                "type": "string"
+              },
+              "tab": {
+                "type": "string"
+              },
+              "type": {
+                "const": "pane.closed",
+                "type": "string"
+              },
+              "workspace": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "type",
+              "pane",
+              "tab",
+              "workspace",
+              "session"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "The pane's process ended. The pane stays until it is closed.",
+            "properties": {
+              "exit_code": {
+                "format": "int32",
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "pane": {
+                "type": "string"
+              },
+              "type": {
+                "const": "pane.exited",
+                "type": "string"
+              }
+            },
+            "required": [
+              "type",
+              "pane"
+            ],
+            "type": "object"
+          },
+          {
+            "properties": {
+              "cols": {
+                "format": "uint16",
+                "maximum": 65535,
+                "minimum": 0,
+                "type": "integer"
+              },
+              "pane": {
+                "type": "string"
+              },
+              "rows": {
+                "format": "uint16",
+                "maximum": 65535,
+                "minimum": 0,
+                "type": "integer"
+              },
+              "type": {
+                "const": "pane.resized",
+                "type": "string"
+              }
+            },
+            "required": [
+              "type",
+              "pane",
+              "rows",
+              "cols"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "Bytes the pane's program wrote, base64-encoded. `seq` increases by one\nper event for each pane.",
+            "properties": {
+              "data": {
+                "type": "string"
+              },
+              "pane": {
+                "type": "string"
+              },
+              "seq": {
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "type": {
+                "const": "pane.output",
+                "type": "string"
+              }
+            },
+            "required": [
+              "type",
+              "pane",
+              "seq",
+              "data"
+            ],
+            "type": "object"
+          },
+          {
+            "properties": {
+              "agent": {
+                "description": "Name of the agent in the pane, if it has one.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "kind": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "new": {
+                "$ref": "#/components/schemas/StateInfo"
+              },
+              "old": {
+                "$ref": "#/components/schemas/AgentState"
+              },
+              "pane": {
+                "type": "string"
+              },
+              "session": {
+                "type": "string"
+              },
+              "tab": {
+                "type": "string"
+              },
+              "type": {
+                "const": "pane.state_changed",
+                "type": "string"
+              },
+              "workspace": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "type",
+              "pane",
+              "tab",
+              "workspace",
+              "session",
+              "old",
+              "new"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "Foreground process inspection recognised an agent CLI in a pane.",
+            "properties": {
+              "kind": {
+                "type": "string"
+              },
+              "name": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "pane": {
+                "type": "string"
+              },
+              "type": {
+                "const": "agent.detected",
+                "type": "string"
+              }
+            },
+            "required": [
+              "type",
+              "pane",
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "The agent's process left the pane's foreground.",
+            "properties": {
+              "kind": {
+                "type": "string"
+              },
+              "name": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "pane": {
+                "type": "string"
+              },
+              "type": {
+                "const": "agent.exited",
+                "type": "string"
+              }
+            },
+            "required": [
+              "type",
+              "pane",
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "properties": {
+              "type": {
+                "const": "config.reloaded",
+                "type": "string"
+              },
+              "warnings": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              }
+            },
+            "required": [
+              "type",
+              "warnings"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "This subscriber fell behind; the stream ends after this event.",
+            "properties": {
+              "type": {
+                "const": "events.lost",
+                "type": "string"
+              }
+            },
+            "required": [
+              "type"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "The daemon is stopping.",
+            "properties": {
+              "type": {
+                "const": "server.shutdown",
+                "type": "string"
+              }
+            },
+            "required": [
+              "type"
+            ],
+            "type": "object"
+          }
+        ]
+      },
+      "Focus": {
+        "description": "What the UI is showing. Shared by every attached client, so an agent can\nbring a tab in front of the user with `tab.focus`.",
+        "properties": {
+          "pane": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "session": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "tab": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "workspace": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "FocusParams": {
+        "properties": {
+          "pane": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "session": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "tab": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "workspace": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "Layout": {
+        "description": "The arrangement of panes in a tab: a binary tree of splits.",
+        "oneOf": [
+          {
+            "properties": {
+              "pane": {
+                "type": "string"
+              },
+              "type": {
+                "const": "pane",
+                "type": "string"
+              }
+            },
+            "required": [
+              "type",
+              "pane"
+            ],
+            "type": "object"
+          },
+          {
+            "properties": {
+              "direction": {
+                "$ref": "#/components/schemas/Direction"
+              },
+              "first": {
+                "$ref": "#/components/schemas/Layout"
+              },
+              "ratio": {
+                "description": "Share of the space given to `first`, between 0.1 and 0.9.",
+                "format": "float",
+                "type": "number"
+              },
+              "second": {
+                "$ref": "#/components/schemas/Layout"
+              },
+              "type": {
+                "const": "split",
+                "type": "string"
+              }
+            },
+            "required": [
+              "type",
+              "direction",
+              "ratio",
+              "first",
+              "second"
+            ],
+            "type": "object"
+          }
+        ]
+      },
+      "LayoutApplyParams": {
+        "properties": {
+          "name": {
+            "description": "Name of a file in `layouts/`, without `.json`.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "spec": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LayoutSpec"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Or the layout itself."
+          },
+          "workspace": {
+            "description": "Workspace to add the layout's tabs to.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "workspace"
+        ],
+        "type": "object"
+      },
+      "LayoutExportParams": {
+        "properties": {
+          "workspace": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "workspace"
+        ],
+        "type": "object"
+      },
+      "LayoutListResult": {
+        "properties": {
+          "layouts": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "layouts"
+        ],
+        "type": "object"
+      },
+      "LayoutSaveParams": {
+        "properties": {
+          "name": {
+            "description": "Written to `layouts/<name>.json` in the config directory.",
+            "type": "string"
+          },
+          "workspace": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "workspace",
+          "name"
+        ],
+        "type": "object"
+      },
+      "LayoutSaveResult": {
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "spec": {
+            "$ref": "#/components/schemas/LayoutSpec"
+          }
+        },
+        "required": [
+          "path",
+          "spec"
+        ],
+        "type": "object"
+      },
+      "LayoutSpec": {
+        "description": "A reusable arrangement of tabs and panes. Stored as\n`layouts/<name>.json` in the config directory and applied with\n`workspace.create` (`layout`) or `layout.apply`.",
+        "properties": {
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "tabs": {
+            "items": {
+              "$ref": "#/components/schemas/TabSpec"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "tabs"
+        ],
+        "type": "object"
+      },
+      "PaneAdjustParams": {
+        "properties": {
+          "delta": {
+            "description": "Added to the split's ratio. Positive grows the left or upper side.",
+            "format": "float",
+            "type": "number"
+          },
+          "direction": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Direction"
+              }
+            ],
+            "description": "Which split to change: `right` moves a vertical divider, `down` a\nhorizontal one."
+          },
+          "pane": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "direction",
+          "delta"
+        ],
+        "type": "object"
+      },
+      "PaneClearStateParams": {
+        "properties": {
+          "pane": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "PaneInfo": {
+        "properties": {
+          "agent": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AgentInfo"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "alive": {
+            "description": "False once the pane's process has exited. The pane stays until closed\nso its last output can still be read.",
+            "type": "boolean"
+          },
+          "cols": {
+            "format": "uint16",
+            "maximum": 65535,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "command": {
+            "description": "The command the pane was started with (a shell unless given).",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "created_at_ms": {
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "cwd": {
+            "type": "string"
+          },
+          "exit_code": {
+            "format": "int32",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "foreground": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProcessInfo"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The process currently in the foreground of the pane's terminal."
+          },
+          "id": {
+            "type": "string"
+          },
+          "pid": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "rows": {
+            "format": "uint16",
+            "maximum": 65535,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "session": {
+            "type": "string"
+          },
+          "state": {
+            "$ref": "#/components/schemas/StateInfo"
+          },
+          "tab": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "workspace": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "tab",
+          "workspace",
+          "session",
+          "title",
+          "cwd",
+          "command",
+          "rows",
+          "cols",
+          "alive",
+          "state",
+          "created_at_ms"
+        ],
+        "type": "object"
+      },
+      "PaneListParams": {
+        "properties": {
+          "session": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "tab": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "workspace": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "PaneListResult": {
+        "properties": {
+          "panes": {
+            "items": {
+              "$ref": "#/components/schemas/PaneInfo"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "panes"
+        ],
+        "type": "object"
+      },
+      "PaneReadParams": {
+        "properties": {
+          "lines": {
+            "description": "How many lines from the end. Defaults to 100.",
+            "format": "uint32",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "pane": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "source": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReadSource"
+              }
+            ],
+            "default": "recent-unwrapped"
+          }
+        },
+        "type": "object"
+      },
+      "PaneRef": {
+        "properties": {
+          "pane": {
+            "description": "Pane id. Defaults to the focused pane.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "PaneRenameParams": {
+        "properties": {
+          "pane": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "title"
+        ],
+        "type": "object"
+      },
+      "PaneReportStateParams": {
+        "description": "The socket form of the status protocol, for agent hooks that would rather\nrun `agent-ctl status set blocked` than print an escape sequence.",
+        "properties": {
+          "agent": {
+            "description": "Agent kind, if the reporter knows it.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "message": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "pane": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "state": {
+            "$ref": "#/components/schemas/AgentState"
+          },
+          "ttl_ms": {
+            "description": "Forget the report after this long and fall back to detection.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "state"
+        ],
+        "type": "object"
+      },
+      "PaneResizeParams": {
+        "properties": {
+          "cols": {
+            "format": "uint16",
+            "maximum": 65535,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "pane": {
+            "type": "string"
+          },
+          "rows": {
+            "format": "uint16",
+            "maximum": 65535,
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "pane",
+          "rows",
+          "cols"
+        ],
+        "type": "object"
+      },
+      "PaneRunParams": {
+        "properties": {
+          "command": {
+            "description": "A shell command line. It is typed into the pane followed by Enter.",
+            "type": "string"
+          },
+          "pane": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "command"
+        ],
+        "type": "object"
+      },
+      "PaneSendKeysParams": {
+        "properties": {
+          "keys": {
+            "description": "Key names such as `Enter`, `Escape`, `Tab`, `Up`, `C-c`, `M-x`, `F5`,\nor literal text. See `paddock_proto::keys`.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "pane": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "keys"
+        ],
+        "type": "object"
+      },
+      "PaneSendTextParams": {
+        "properties": {
+          "enter": {
+            "default": false,
+            "description": "Press Enter after the text.",
+            "type": "boolean"
+          },
+          "pane": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "paste": {
+            "description": "Wrap the text in bracketed-paste markers. Defaults to doing so when\nthe program in the pane has asked for bracketed paste.",
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "type": "object"
+      },
+      "PaneSnapshot": {
+        "description": "Enough to redraw a pane from nothing: used by a UI when it attaches.",
+        "properties": {
+          "alternate_screen": {
+            "type": "boolean"
+          },
+          "cols": {
+            "format": "uint16",
+            "maximum": 65535,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "cursor_col": {
+            "format": "uint16",
+            "maximum": 65535,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "cursor_row": {
+            "format": "uint16",
+            "maximum": 65535,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "data": {
+            "description": "Escape sequences that paint the screen and restore the terminal's\ninput modes, base64-encoded. Feed them to a fresh terminal emulator.",
+            "type": "string"
+          },
+          "hide_cursor": {
+            "type": "boolean"
+          },
+          "pane": {
+            "type": "string"
+          },
+          "rows": {
+            "format": "uint16",
+            "maximum": 65535,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "scrollback": {
+            "description": "Offset actually used for this snapshot (clamped to `scrollback_len`).",
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "scrollback_len": {
+            "description": "Rows available above the live screen.",
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "seq": {
+            "description": "Sequence number of the last `pane.output` event already contained in\n`data`. Skip events up to and including it.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "pane",
+          "rows",
+          "cols",
+          "data",
+          "seq",
+          "alternate_screen",
+          "cursor_row",
+          "cursor_col",
+          "hide_cursor",
+          "scrollback_len",
+          "scrollback"
+        ],
+        "type": "object"
+      },
+      "PaneSnapshotParams": {
+        "properties": {
+          "pane": {
+            "type": "string"
+          },
+          "scrollback": {
+            "description": "Rows to scroll back from the live screen. 0 or absent is the live screen.",
+            "format": "uint32",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "pane"
+        ],
+        "type": "object"
+      },
+      "PaneSpec": {
+        "oneOf": [
+          {
+            "properties": {
+              "agent": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/AgentSpec"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "Start an agent in this pane once its shell is ready."
+              },
+              "command": {
+                "description": "Command to run instead of the default shell.",
+                "items": {
+                  "type": "string"
+                },
+                "type": [
+                  "array",
+                  "null"
+                ]
+              },
+              "cwd": {
+                "description": "Working directory, relative to the workspace path.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "env": {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              "title": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "type": {
+                "const": "pane",
+                "type": "string"
+              }
+            },
+            "required": [
+              "type"
+            ],
+            "type": "object"
+          },
+          {
+            "properties": {
+              "direction": {
+                "$ref": "#/components/schemas/Direction"
+              },
+              "first": {
+                "$ref": "#/components/schemas/PaneSpec"
+              },
+              "ratio": {
+                "format": "float",
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "second": {
+                "$ref": "#/components/schemas/PaneSpec"
+              },
+              "type": {
+                "const": "split",
+                "type": "string"
+              }
+            },
+            "required": [
+              "type",
+              "direction",
+              "first",
+              "second"
+            ],
+            "type": "object"
+          }
+        ]
+      },
+      "PaneSplitParams": {
+        "properties": {
+          "command": {
+            "description": "Command for the new pane. Defaults to the shell.",
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "cwd": {
+            "description": "Defaults to the working directory of the pane being split.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "direction": {
+            "$ref": "#/components/schemas/Direction"
+          },
+          "env": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "focus": {
+            "default": false,
+            "description": "Move the UI's focus to the new pane.",
+            "type": "boolean"
+          },
+          "pane": {
+            "description": "The pane to split. Defaults to the focused pane.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "ratio": {
+            "description": "Share of the space the existing pane keeps. Defaults to 0.5.",
+            "format": "float",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "title": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "direction"
+        ],
+        "type": "object"
+      },
+      "PaneWaitOutputParams": {
+        "properties": {
+          "include_existing": {
+            "default": false,
+            "description": "Also accept a line that was already on screen. Off by default: only\nlines that appeared after the last command was sent to the pane with\n`pane.run`, `pane.send_text` (with `enter`) or `agent.prompt` count,\nor after this call started if there was none. That way a result left\nover from an earlier run is not mistaken for the new one.",
+            "type": "boolean"
+          },
+          "lines": {
+            "description": "How many recent lines to search. Defaults to 200.",
+            "format": "uint32",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "pane": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "regex": {
+            "description": "Regular expression, matched against each unwrapped line.",
+            "type": "string"
+          },
+          "timeout_ms": {
+            "description": "Defaults to 60000. 0 waits without limit.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "regex"
+        ],
+        "type": "object"
+      },
+      "PaneWriteParams": {
+        "properties": {
+          "data": {
+            "description": "Raw bytes for the pane's terminal, base64-encoded.",
+            "type": "string"
+          },
+          "pane": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "pane",
+          "data"
+        ],
+        "type": "object"
+      },
+      "PingResult": {
+        "properties": {
+          "pid": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "pong": {
+            "type": "boolean"
+          },
+          "protocol": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "uptime_ms": {
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "version": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "pong",
+          "version",
+          "protocol",
+          "pid",
+          "uptime_ms"
+        ],
+        "type": "object"
+      },
+      "ProcessInfo": {
+        "properties": {
+          "argv": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "name": {
+            "description": "Executable name without its directory.",
+            "type": "string"
+          },
+          "pid": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "pid",
+          "name",
+          "argv"
+        ],
+        "type": "object"
+      },
+      "ReadResult": {
+        "properties": {
+          "lines": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "pane": {
+            "type": "string"
+          },
+          "source": {
+            "$ref": "#/components/schemas/ReadSource"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "pane",
+          "source",
+          "lines",
+          "text"
+        ],
+        "type": "object"
+      },
+      "ReadSource": {
+        "description": "Which text `pane.read` and `agent.read` return.",
+        "oneOf": [
+          {
+            "const": "recent-unwrapped",
+            "description": "Scrollback plus screen, with soft-wrapped rows joined back into the\nlines the program printed. The default.",
+            "type": "string"
+          },
+          {
+            "const": "recent",
+            "description": "Scrollback plus screen, one line per terminal row.",
+            "type": "string"
+          },
+          {
+            "const": "visible",
+            "description": "Only what is on the screen now.",
+            "type": "string"
+          }
+        ]
+      },
+      "ReloadConfigResult": {
+        "properties": {
+          "warnings": {
+            "description": "Problems found in the config files. The daemon keeps its previous\nvalue for anything it could not read.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "warnings"
+        ],
+        "type": "object"
+      },
+      "Rollup": {
+        "description": "Pane states counted over a tab, workspace or session, with the state of\nthe pane that most needs attention (blocked > done > working > idle).",
+        "properties": {
+          "blocked": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "done": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "idle": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "state": {
+            "$ref": "#/components/schemas/AgentState"
+          },
+          "working": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "state",
+          "working",
+          "blocked",
+          "done",
+          "idle"
+        ],
+        "type": "object"
+      },
+      "ServerInfo": {
+        "properties": {
+          "agents": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "config_dir": {
+            "type": "string"
+          },
+          "panes": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "pid": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "protocol": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "sessions": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "socket": {
+            "type": "string"
+          },
+          "started_at_ms": {
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "state_dir": {
+            "type": "string"
+          },
+          "subscribers": {
+            "description": "Connections with an open `events.subscribe` stream.",
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "tabs": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "ui_clients": {
+            "description": "How many of those are interactive UIs.",
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "version": {
+            "type": "string"
+          },
+          "workspaces": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version",
+          "protocol",
+          "pid",
+          "socket",
+          "config_dir",
+          "state_dir",
+          "started_at_ms",
+          "sessions",
+          "workspaces",
+          "tabs",
+          "panes",
+          "agents",
+          "subscribers",
+          "ui_clients"
+        ],
+        "type": "object"
+      },
+      "SessionCreateParams": {
+        "properties": {
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "SessionInfo": {
+        "properties": {
+          "active_workspace": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "created_at_ms": {
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "rollup": {
+            "$ref": "#/components/schemas/Rollup"
+          },
+          "workspaces": {
+            "items": {
+              "$ref": "#/components/schemas/WorkspaceInfo"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "workspaces",
+          "rollup",
+          "created_at_ms"
+        ],
+        "type": "object"
+      },
+      "SessionListResult": {
+        "properties": {
+          "sessions": {
+            "items": {
+              "$ref": "#/components/schemas/SessionInfo"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "sessions"
+        ],
+        "type": "object"
+      },
+      "SessionRef": {
+        "properties": {
+          "session": {
+            "description": "Session id or name.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "session"
+        ],
+        "type": "object"
+      },
+      "SessionRenameParams": {
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "session": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "session",
+          "name"
+        ],
+        "type": "object"
+      },
+      "ShutdownParams": {
+        "properties": {
+          "force": {
+            "default": false,
+            "description": "Required when panes are still running, because stopping the daemon\nends every process it owns.",
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "StateInfo": {
+        "properties": {
+          "message": {
+            "description": "Free text the agent attached to its report, such as the tool it wants\npermission for.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "rule": {
+            "description": "Name of the screen rule that matched, when `source` is `screen`.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "since_ms": {
+            "description": "When the pane entered this state, in Unix milliseconds.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "source": {
+            "$ref": "#/components/schemas/StateSource"
+          },
+          "state": {
+            "$ref": "#/components/schemas/AgentState"
+          }
+        },
+        "required": [
+          "state",
+          "source",
+          "since_ms"
+        ],
+        "type": "object"
+      },
+      "StateSource": {
+        "description": "Where a pane's current state came from, most trusted first.",
+        "oneOf": [
+          {
+            "const": "osc",
+            "description": "The program reported it with the OSC 7501 escape sequence.",
+            "type": "string"
+          },
+          {
+            "const": "report",
+            "description": "Reported over the socket with `pane.report_state` (agent hooks).",
+            "type": "string"
+          },
+          {
+            "const": "screen",
+            "description": "A screen rule from the agent's manifest matched the bottom of the pane.",
+            "type": "string"
+          },
+          {
+            "const": "process",
+            "description": "Foreground process inspection: a command is running in the shell.",
+            "type": "string"
+          },
+          {
+            "const": "activity",
+            "description": "The pane produced output recently and no rule said otherwise.",
+            "type": "string"
+          },
+          {
+            "const": "default",
+            "description": "Nothing matched; the resting state.",
+            "type": "string"
+          },
+          {
+            "const": "exited",
+            "description": "The pane's process has exited.",
+            "type": "string"
+          }
+        ]
+      },
+      "SubscribeParams": {
+        "properties": {
+          "panes": {
+            "description": "Limit `state` and `output` events to these panes.",
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "topics": {
+            "description": "Defaults to `tree` and `state`.",
+            "items": {
+              "$ref": "#/components/schemas/Topic"
+            },
+            "type": "array"
+          },
+          "ui": {
+            "default": false,
+            "description": "Set by interactive UIs. While one is attached, a pane that finishes\nin the focused tab goes straight to `idle` instead of `done`.",
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "SubscribeResult": {
+        "properties": {
+          "rev": {
+            "description": "Tree revision at the moment the subscription started.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "subscription": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "subscription",
+          "rev"
+        ],
+        "type": "object"
+      },
+      "TabCreateParams": {
+        "properties": {
+          "command": {
+            "description": "Command for the tab's first pane. Defaults to the shell.",
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "cwd": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "env": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "focus": {
+            "default": false,
+            "type": "boolean"
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "workspace": {
+            "description": "Workspace id or name. Defaults to the focused workspace.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "TabInfo": {
+        "properties": {
+          "focused_pane": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "type": "string"
+          },
+          "layout": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Layout"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "`null` only for the instant between a tab's creation and its first pane."
+          },
+          "name": {
+            "type": "string"
+          },
+          "panes": {
+            "items": {
+              "$ref": "#/components/schemas/PaneInfo"
+            },
+            "type": "array"
+          },
+          "rollup": {
+            "$ref": "#/components/schemas/Rollup"
+          },
+          "session": {
+            "type": "string"
+          },
+          "workspace": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "workspace",
+          "session",
+          "name",
+          "panes",
+          "rollup"
+        ],
+        "type": "object"
+      },
+      "TabListParams": {
+        "properties": {
+          "workspace": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "TabListResult": {
+        "properties": {
+          "tabs": {
+            "items": {
+              "$ref": "#/components/schemas/TabInfo"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "tabs"
+        ],
+        "type": "object"
+      },
+      "TabRef": {
+        "properties": {
+          "tab": {
+            "description": "Tab id, or `<workspace>/<tab name>`.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "tab"
+        ],
+        "type": "object"
+      },
+      "TabRenameParams": {
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "tab": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "tab",
+          "name"
+        ],
+        "type": "object"
+      },
+      "TabSpec": {
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "root": {
+            "$ref": "#/components/schemas/PaneSpec"
+          }
+        },
+        "required": [
+          "name",
+          "root"
+        ],
+        "type": "object"
+      },
+      "Topic": {
+        "oneOf": [
+          {
+            "const": "tree",
+            "description": "Structure: things created, closed, renamed, focused, exited.",
+            "type": "string"
+          },
+          {
+            "const": "state",
+            "description": "Agent state changes and agent detection.",
+            "type": "string"
+          },
+          {
+            "const": "output",
+            "description": "Raw terminal output of panes. High volume.",
+            "type": "string"
+          }
+        ]
+      },
+      "Tree": {
+        "description": "The whole hierarchy in one object, as returned by `tree.get`.",
+        "properties": {
+          "agents": {
+            "items": {
+              "$ref": "#/components/schemas/AgentEntry"
+            },
+            "type": "array"
+          },
+          "focus": {
+            "$ref": "#/components/schemas/Focus"
+          },
+          "rev": {
+            "description": "Increases every time anything in the tree changes.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "sessions": {
+            "items": {
+              "$ref": "#/components/schemas/SessionInfo"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "rev",
+          "sessions",
+          "agents",
+          "focus"
+        ],
+        "type": "object"
+      },
+      "WaitOutputResult": {
+        "properties": {
+          "elapsed_ms": {
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "line": {
+            "description": "The line that matched.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "matched": {
+            "type": "boolean"
+          },
+          "pane": {
+            "type": "string"
+          },
+          "timed_out": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "pane",
+          "matched",
+          "timed_out",
+          "elapsed_ms"
+        ],
+        "type": "object"
+      },
+      "WaitResult": {
+        "properties": {
+          "agent": {
+            "type": "string"
+          },
+          "elapsed_ms": {
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "observed_working": {
+            "description": "Whether the agent was seen in `working` during the wait. False with\n`timed_out: false` means it was already at rest.",
+            "type": "boolean"
+          },
+          "pane": {
+            "type": "string"
+          },
+          "state": {
+            "$ref": "#/components/schemas/StateInfo"
+          },
+          "timed_out": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "agent",
+          "pane",
+          "state",
+          "timed_out",
+          "observed_working",
+          "elapsed_ms"
+        ],
+        "type": "object"
+      },
+      "WorkspaceCloseParams": {
+        "properties": {
+          "force": {
+            "default": false,
+            "description": "Passed to `git worktree remove --force` (discards uncommitted changes).",
+            "type": "boolean"
+          },
+          "remove_worktree": {
+            "default": false,
+            "description": "Also run `git worktree remove` when the workspace is a worktree.",
+            "type": "boolean"
+          },
+          "workspace": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "workspace"
+        ],
+        "type": "object"
+      },
+      "WorkspaceCreateParams": {
+        "properties": {
+          "focus": {
+            "default": false,
+            "description": "Bring the new workspace in front of the user.",
+            "type": "boolean"
+          },
+          "layout": {
+            "description": "Name of a saved layout to open. Without it the workspace gets one tab\nwith one shell.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "name": {
+            "description": "Defaults to the directory name.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "path": {
+            "description": "Project directory. Defaults to the daemon's home directory.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "session": {
+            "description": "Session id or name. Defaults to the focused session.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "worktree": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WorktreeSpec"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "WorkspaceInfo": {
+        "properties": {
+          "active_tab": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "branch": {
+            "description": "Current git branch of `path`, when it is inside a repository.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "created_at_ms": {
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "path": {
+            "description": "The project directory. New panes start here.",
+            "type": "string"
+          },
+          "rollup": {
+            "$ref": "#/components/schemas/Rollup"
+          },
+          "session": {
+            "type": "string"
+          },
+          "tabs": {
+            "items": {
+              "$ref": "#/components/schemas/TabInfo"
+            },
+            "type": "array"
+          },
+          "worktree": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WorktreeInfo"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "session",
+          "name",
+          "path",
+          "tabs",
+          "rollup",
+          "created_at_ms"
+        ],
+        "type": "object"
+      },
+      "WorkspaceListParams": {
+        "properties": {
+          "session": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "WorkspaceListResult": {
+        "properties": {
+          "workspaces": {
+            "items": {
+              "$ref": "#/components/schemas/WorkspaceInfo"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "workspaces"
+        ],
+        "type": "object"
+      },
+      "WorkspaceRef": {
+        "properties": {
+          "workspace": {
+            "description": "Workspace id or name.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "workspace"
+        ],
+        "type": "object"
+      },
+      "WorkspaceRenameParams": {
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "workspace": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "workspace",
+          "name"
+        ],
+        "type": "object"
+      },
+      "WorktreeCreateParams": {
+        "properties": {
+          "base": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "branch": {
+            "type": "string"
+          },
+          "focus": {
+            "default": false,
+            "type": "boolean"
+          },
+          "layout": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "name": {
+            "description": "Workspace name. Defaults to `<repo name>/<branch>`.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "open": {
+            "default": true,
+            "description": "Open a workspace on the new worktree. On by default.",
+            "type": "boolean"
+          },
+          "path": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "repo": {
+            "description": "Any directory inside the repository.",
+            "type": "string"
+          },
+          "session": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "repo",
+          "branch"
+        ],
+        "type": "object"
+      },
+      "WorktreeCreateResult": {
+        "properties": {
+          "workspace": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WorkspaceInfo"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "worktree": {
+            "$ref": "#/components/schemas/WorktreeInfo"
+          }
+        },
+        "required": [
+          "worktree"
+        ],
+        "type": "object"
+      },
+      "WorktreeEntry": {
+        "properties": {
+          "branch": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "head": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "main": {
+            "description": "True for the repository's main checkout.",
+            "type": "boolean"
+          },
+          "path": {
+            "type": "string"
+          },
+          "workspace": {
+            "description": "Id of the workspace opened on this worktree, if any.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "path",
+          "main"
+        ],
+        "type": "object"
+      },
+      "WorktreeInfo": {
+        "description": "A git worktree backing a workspace.",
+        "properties": {
+          "base": {
+            "description": "The commit or branch the worktree's branch started from, if it was\ncreated by this call.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "branch": {
+            "type": "string"
+          },
+          "path": {
+            "description": "Where the worktree was checked out. Same as the workspace's `path`.",
+            "type": "string"
+          },
+          "repo": {
+            "description": "The main checkout the worktree belongs to.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "repo",
+          "branch",
+          "path"
+        ],
+        "type": "object"
+      },
+      "WorktreeListParams": {
+        "properties": {
+          "repo": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "repo"
+        ],
+        "type": "object"
+      },
+      "WorktreeListResult": {
+        "properties": {
+          "worktrees": {
+            "items": {
+              "$ref": "#/components/schemas/WorktreeEntry"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "worktrees"
+        ],
+        "type": "object"
+      },
+      "WorktreeRemoveParams": {
+        "properties": {
+          "force": {
+            "default": false,
+            "type": "boolean"
+          },
+          "path": {
+            "description": "Or name the worktree by its path.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "workspace": {
+            "description": "Remove the worktree behind this workspace, and close the workspace.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "WorktreeRemoveResult": {
+        "properties": {
+          "closed_panes": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "path": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "closed_panes"
+        ],
+        "type": "object"
+      },
+      "WorktreeSpec": {
+        "description": "Ask for the workspace to live in a new git worktree.",
+        "properties": {
+          "base": {
+            "description": "Commit or branch to start a new branch from. Defaults to `HEAD`.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "branch": {
+            "description": "Branch to check out. Created from `base` if it does not exist.",
+            "type": "string"
+          },
+          "path": {
+            "description": "Where to put the worktree. Defaults to\n`<worktrees.directory>/<repo name>/<branch>`.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "repo": {
+            "description": "The repository. Defaults to the workspace `path`.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "branch"
+        ],
+        "type": "object"
+      },
+      "WriteResult": {
+        "properties": {
+          "bytes": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "bytes"
+        ],
+        "type": "object"
+      }
+    }
+  },
+  "info": {
+    "description": "Local JSON-RPC 2.0 API of the paddock daemon. One JSON object per line over a Unix domain socket (Windows: named pipe). The socket path is in $PADDOCK_SOCKET inside every pane.",
+    "title": "paddock core-server",
+    "version": "0.1.0"
+  },
+  "methods": [
+    {
+      "name": "server.ping",
+      "paramStructure": "by-name",
+      "params": [],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/PingResult"
+        }
+      },
+      "summary": "Liveness check. Also returns the daemon's version and uptime.",
+      "tags": [
+        {
+          "name": "server"
+        }
+      ]
+    },
+    {
+      "name": "server.info",
+      "paramStructure": "by-name",
+      "params": [],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/ServerInfo"
+        }
+      },
+      "summary": "Where the daemon keeps its socket, config and state, and how much it is running.",
+      "tags": [
+        {
+          "name": "server"
+        }
+      ]
+    },
+    {
+      "name": "server.shutdown",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "description": "Required when panes are still running, because stopping the daemon\nends every process it owns.",
+          "name": "force",
+          "required": false,
+          "schema": {
+            "default": false,
+            "description": "Required when panes are still running, because stopping the daemon\nends every process it owns.",
+            "type": "boolean"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/Empty"
+        }
+      },
+      "summary": "Stop the daemon. Every pane's process ends with it, so `force` is required while panes are alive.",
+      "tags": [
+        {
+          "name": "server"
+        }
+      ]
+    },
+    {
+      "name": "server.reload_config",
+      "paramStructure": "by-name",
+      "params": [],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/ReloadConfigResult"
+        }
+      },
+      "summary": "Re-read the config directory (agents.json, config.json, mods, layouts).",
+      "tags": [
+        {
+          "name": "server"
+        }
+      ]
+    },
+    {
+      "name": "api.schema",
+      "paramStructure": "by-name",
+      "params": [],
+      "result": {
+        "name": "result",
+        "schema": true
+      },
+      "summary": "This API as an OpenRPC document.",
+      "tags": [
+        {
+          "name": "api"
+        }
+      ]
+    },
+    {
+      "name": "tree.get",
+      "paramStructure": "by-name",
+      "params": [],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/Tree"
+        }
+      },
+      "summary": "The whole hierarchy with states and rollups, in one call.",
+      "tags": [
+        {
+          "name": "tree"
+        }
+      ]
+    },
+    {
+      "name": "focus.set",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "pane",
+          "required": false,
+          "schema": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "session",
+          "required": false,
+          "schema": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "tab",
+          "required": false,
+          "schema": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "workspace",
+          "required": false,
+          "schema": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/Focus"
+        }
+      },
+      "summary": "Point the UI at a session, workspace, tab or pane. The most specific field given wins.",
+      "tags": [
+        {
+          "name": "focus"
+        }
+      ]
+    },
+    {
+      "name": "session.create",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "name",
+          "required": false,
+          "schema": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/SessionInfo"
+        }
+      },
+      "summary": "Create a session, the top-level namespace.",
+      "tags": [
+        {
+          "name": "session"
+        }
+      ]
+    },
+    {
+      "name": "session.list",
+      "paramStructure": "by-name",
+      "params": [],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/SessionListResult"
+        }
+      },
+      "summary": "List sessions with everything in them.",
+      "tags": [
+        {
+          "name": "session"
+        }
+      ]
+    },
+    {
+      "name": "session.get",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "description": "Session id or name.",
+          "name": "session",
+          "required": true,
+          "schema": {
+            "description": "Session id or name.",
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/SessionInfo"
+        }
+      },
+      "summary": "One session.",
+      "tags": [
+        {
+          "name": "session"
+        }
+      ]
+    },
+    {
+      "name": "session.rename",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "name",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "session",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/SessionInfo"
+        }
+      },
+      "summary": "Rename a session.",
+      "tags": [
+        {
+          "name": "session"
+        }
+      ]
+    },
+    {
+      "name": "session.close",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "description": "Session id or name.",
+          "name": "session",
+          "required": true,
+          "schema": {
+            "description": "Session id or name.",
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/CloseResult"
+        }
+      },
+      "summary": "Close a session and every pane in it.",
+      "tags": [
+        {
+          "name": "session"
+        }
+      ]
+    },
+    {
+      "name": "workspace.create",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "description": "Bring the new workspace in front of the user.",
+          "name": "focus",
+          "required": false,
+          "schema": {
+            "default": false,
+            "description": "Bring the new workspace in front of the user.",
+            "type": "boolean"
+          }
+        },
+        {
+          "description": "Name of a saved layout to open. Without it the workspace gets one tab\nwith one shell.",
+          "name": "layout",
+          "required": false,
+          "schema": {
+            "description": "Name of a saved layout to open. Without it the workspace gets one tab\nwith one shell.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "description": "Defaults to the directory name.",
+          "name": "name",
+          "required": false,
+          "schema": {
+            "description": "Defaults to the directory name.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "description": "Project directory. Defaults to the daemon's home directory.",
+          "name": "path",
+          "required": false,
+          "schema": {
+            "description": "Project directory. Defaults to the daemon's home directory.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "description": "Session id or name. Defaults to the focused session.",
+          "name": "session",
+          "required": false,
+          "schema": {
+            "description": "Session id or name. Defaults to the focused session.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "worktree",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WorktreeSpec"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/WorkspaceInfo"
+        }
+      },
+      "summary": "Open a workspace on a project directory, optionally in a new git worktree and with a saved layout.",
+      "tags": [
+        {
+          "name": "workspace"
+        }
+      ]
+    },
+    {
+      "name": "workspace.list",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "session",
+          "required": false,
+          "schema": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/WorkspaceListResult"
+        }
+      },
+      "summary": "List workspaces.",
+      "tags": [
+        {
+          "name": "workspace"
+        }
+      ]
+    },
+    {
+      "name": "workspace.get",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "description": "Workspace id or name.",
+          "name": "workspace",
+          "required": true,
+          "schema": {
+            "description": "Workspace id or name.",
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/WorkspaceInfo"
+        }
+      },
+      "summary": "One workspace.",
+      "tags": [
+        {
+          "name": "workspace"
+        }
+      ]
+    },
+    {
+      "name": "workspace.rename",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "name",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "workspace",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/WorkspaceInfo"
+        }
+      },
+      "summary": "Rename a workspace.",
+      "tags": [
+        {
+          "name": "workspace"
+        }
+      ]
+    },
+    {
+      "name": "workspace.close",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "description": "Passed to `git worktree remove --force` (discards uncommitted changes).",
+          "name": "force",
+          "required": false,
+          "schema": {
+            "default": false,
+            "description": "Passed to `git worktree remove --force` (discards uncommitted changes).",
+            "type": "boolean"
+          }
+        },
+        {
+          "description": "Also run `git worktree remove` when the workspace is a worktree.",
+          "name": "remove_worktree",
+          "required": false,
+          "schema": {
+            "default": false,
+            "description": "Also run `git worktree remove` when the workspace is a worktree.",
+            "type": "boolean"
+          }
+        },
+        {
+          "name": "workspace",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/CloseResult"
+        }
+      },
+      "summary": "Close a workspace and its panes, optionally removing its git worktree.",
+      "tags": [
+        {
+          "name": "workspace"
+        }
+      ]
+    },
+    {
+      "name": "worktree.create",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "base",
+          "required": false,
+          "schema": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "branch",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "focus",
+          "required": false,
+          "schema": {
+            "default": false,
+            "type": "boolean"
+          }
+        },
+        {
+          "name": "layout",
+          "required": false,
+          "schema": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "description": "Workspace name. Defaults to `<repo name>/<branch>`.",
+          "name": "name",
+          "required": false,
+          "schema": {
+            "description": "Workspace name. Defaults to `<repo name>/<branch>`.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "description": "Open a workspace on the new worktree. On by default.",
+          "name": "open",
+          "required": false,
+          "schema": {
+            "default": true,
+            "description": "Open a workspace on the new worktree. On by default.",
+            "type": "boolean"
+          }
+        },
+        {
+          "name": "path",
+          "required": false,
+          "schema": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "description": "Any directory inside the repository.",
+          "name": "repo",
+          "required": true,
+          "schema": {
+            "description": "Any directory inside the repository.",
+            "type": "string"
+          }
+        },
+        {
+          "name": "session",
+          "required": false,
+          "schema": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/WorktreeCreateResult"
+        }
+      },
+      "summary": "Run `git worktree add` so an agent gets its own checkout, and open a workspace on it.",
+      "tags": [
+        {
+          "name": "worktree"
+        }
+      ]
+    },
+    {
+      "name": "worktree.list",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "repo",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/WorktreeListResult"
+        }
+      },
+      "summary": "List a repository's worktrees and which workspaces are open on them.",
+      "tags": [
+        {
+          "name": "worktree"
+        }
+      ]
+    },
+    {
+      "name": "worktree.remove",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "force",
+          "required": false,
+          "schema": {
+            "default": false,
+            "type": "boolean"
+          }
+        },
+        {
+          "description": "Or name the worktree by its path.",
+          "name": "path",
+          "required": false,
+          "schema": {
+            "description": "Or name the worktree by its path.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "description": "Remove the worktree behind this workspace, and close the workspace.",
+          "name": "workspace",
+          "required": false,
+          "schema": {
+            "description": "Remove the worktree behind this workspace, and close the workspace.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/WorktreeRemoveResult"
+        }
+      },
+      "summary": "Run `git worktree remove` and close the workspace that was open on it.",
+      "tags": [
+        {
+          "name": "worktree"
+        }
+      ]
+    },
+    {
+      "name": "tab.create",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "description": "Command for the tab's first pane. Defaults to the shell.",
+          "name": "command",
+          "required": false,
+          "schema": {
+            "description": "Command for the tab's first pane. Defaults to the shell.",
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "cwd",
+          "required": false,
+          "schema": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "env",
+          "required": false,
+          "schema": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object"
+          }
+        },
+        {
+          "name": "focus",
+          "required": false,
+          "schema": {
+            "default": false,
+            "type": "boolean"
+          }
+        },
+        {
+          "name": "name",
+          "required": false,
+          "schema": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "description": "Workspace id or name. Defaults to the focused workspace.",
+          "name": "workspace",
+          "required": false,
+          "schema": {
+            "description": "Workspace id or name. Defaults to the focused workspace.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/TabInfo"
+        }
+      },
+      "summary": "Add a tab with one pane to a workspace.",
+      "tags": [
+        {
+          "name": "tab"
+        }
+      ]
+    },
+    {
+      "name": "tab.list",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "workspace",
+          "required": false,
+          "schema": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/TabListResult"
+        }
+      },
+      "summary": "List tabs.",
+      "tags": [
+        {
+          "name": "tab"
+        }
+      ]
+    },
+    {
+      "name": "tab.get",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "description": "Tab id, or `<workspace>/<tab name>`.",
+          "name": "tab",
+          "required": true,
+          "schema": {
+            "description": "Tab id, or `<workspace>/<tab name>`.",
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/TabInfo"
+        }
+      },
+      "summary": "One tab.",
+      "tags": [
+        {
+          "name": "tab"
+        }
+      ]
+    },
+    {
+      "name": "tab.rename",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "name",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "tab",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/TabInfo"
+        }
+      },
+      "summary": "Rename a tab.",
+      "tags": [
+        {
+          "name": "tab"
+        }
+      ]
+    },
+    {
+      "name": "tab.close",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "description": "Tab id, or `<workspace>/<tab name>`.",
+          "name": "tab",
+          "required": true,
+          "schema": {
+            "description": "Tab id, or `<workspace>/<tab name>`.",
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/CloseResult"
+        }
+      },
+      "summary": "Close a tab and its panes.",
+      "tags": [
+        {
+          "name": "tab"
+        }
+      ]
+    },
+    {
+      "name": "pane.split",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "description": "Command for the new pane. Defaults to the shell.",
+          "name": "command",
+          "required": false,
+          "schema": {
+            "description": "Command for the new pane. Defaults to the shell.",
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        {
+          "description": "Defaults to the working directory of the pane being split.",
+          "name": "cwd",
+          "required": false,
+          "schema": {
+            "description": "Defaults to the working directory of the pane being split.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "direction",
+          "required": true,
+          "schema": {
+            "$ref": "#/components/schemas/Direction"
+          }
+        },
+        {
+          "name": "env",
+          "required": false,
+          "schema": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object"
+          }
+        },
+        {
+          "description": "Move the UI's focus to the new pane.",
+          "name": "focus",
+          "required": false,
+          "schema": {
+            "default": false,
+            "description": "Move the UI's focus to the new pane.",
+            "type": "boolean"
+          }
+        },
+        {
+          "description": "The pane to split. Defaults to the focused pane.",
+          "name": "pane",
+          "required": false,
+          "schema": {
+            "description": "The pane to split. Defaults to the focused pane.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "description": "Share of the space the existing pane keeps. Defaults to 0.5.",
+          "name": "ratio",
+          "required": false,
+          "schema": {
+            "description": "Share of the space the existing pane keeps. Defaults to 0.5.",
+            "format": "float",
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "title",
+          "required": false,
+          "schema": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/PaneInfo"
+        }
+      },
+      "summary": "Create a new PTY pane beside (`right`) or below (`down`) an existing one.",
+      "tags": [
+        {
+          "name": "pane"
+        }
+      ]
+    },
+    {
+      "name": "pane.list",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "session",
+          "required": false,
+          "schema": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "tab",
+          "required": false,
+          "schema": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "workspace",
+          "required": false,
+          "schema": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/PaneListResult"
+        }
+      },
+      "summary": "List panes, optionally limited to a session, workspace or tab.",
+      "tags": [
+        {
+          "name": "pane"
+        }
+      ]
+    },
+    {
+      "name": "pane.get",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "description": "Pane id. Defaults to the focused pane.",
+          "name": "pane",
+          "required": false,
+          "schema": {
+            "description": "Pane id. Defaults to the focused pane.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/PaneInfo"
+        }
+      },
+      "summary": "One pane.",
+      "tags": [
+        {
+          "name": "pane"
+        }
+      ]
+    },
+    {
+      "name": "pane.close",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "description": "Pane id. Defaults to the focused pane.",
+          "name": "pane",
+          "required": false,
+          "schema": {
+            "description": "Pane id. Defaults to the focused pane.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/CloseResult"
+        }
+      },
+      "summary": "Close a pane. Its process gets SIGHUP.",
+      "tags": [
+        {
+          "name": "pane"
+        }
+      ]
+    },
+    {
+      "name": "pane.resize",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "cols",
+          "required": true,
+          "schema": {
+            "format": "uint16",
+            "maximum": 65535,
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        {
+          "name": "pane",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "rows",
+          "required": true,
+          "schema": {
+            "format": "uint16",
+            "maximum": 65535,
+            "minimum": 0,
+            "type": "integer"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/Empty"
+        }
+      },
+      "summary": "Set a pane's terminal size in rows and columns.",
+      "tags": [
+        {
+          "name": "pane"
+        }
+      ]
+    },
+    {
+      "name": "pane.adjust",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "description": "Added to the split's ratio. Positive grows the left or upper side.",
+          "name": "delta",
+          "required": true,
+          "schema": {
+            "description": "Added to the split's ratio. Positive grows the left or upper side.",
+            "format": "float",
+            "type": "number"
+          }
+        },
+        {
+          "description": "Which split to change: `right` moves a vertical divider, `down` a\nhorizontal one.",
+          "name": "direction",
+          "required": true,
+          "schema": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Direction"
+              }
+            ],
+            "description": "Which split to change: `right` moves a vertical divider, `down` a\nhorizontal one."
+          }
+        },
+        {
+          "name": "pane",
+          "required": false,
+          "schema": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/TabInfo"
+        }
+      },
+      "summary": "Move the divider of the split that contains a pane.",
+      "tags": [
+        {
+          "name": "pane"
+        }
+      ]
+    },
+    {
+      "name": "pane.rename",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "pane",
+          "required": false,
+          "schema": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "title",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/PaneInfo"
+        }
+      },
+      "summary": "Set a pane's title.",
+      "tags": [
+        {
+          "name": "pane"
+        }
+      ]
+    },
+    {
+      "name": "pane.send_text",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "description": "Press Enter after the text.",
+          "name": "enter",
+          "required": false,
+          "schema": {
+            "default": false,
+            "description": "Press Enter after the text.",
+            "type": "boolean"
+          }
+        },
+        {
+          "name": "pane",
+          "required": false,
+          "schema": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "description": "Wrap the text in bracketed-paste markers. Defaults to doing so when\nthe program in the pane has asked for bracketed paste.",
+          "name": "paste",
+          "required": false,
+          "schema": {
+            "description": "Wrap the text in bracketed-paste markers. Defaults to doing so when\nthe program in the pane has asked for bracketed paste.",
+            "type": [
+              "boolean",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "text",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/WriteResult"
+        }
+      },
+      "summary": "Type text into a pane, optionally followed by Enter.",
+      "tags": [
+        {
+          "name": "pane"
+        }
+      ]
+    },
+    {
+      "name": "pane.send_keys",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "description": "Key names such as `Enter`, `Escape`, `Tab`, `Up`, `C-c`, `M-x`, `F5`,\nor literal text. See `paddock_proto::keys`.",
+          "name": "keys",
+          "required": true,
+          "schema": {
+            "description": "Key names such as `Enter`, `Escape`, `Tab`, `Up`, `C-c`, `M-x`, `F5`,\nor literal text. See `paddock_proto::keys`.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        {
+          "name": "pane",
+          "required": false,
+          "schema": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/WriteResult"
+        }
+      },
+      "summary": "Press named keys in a pane.",
+      "tags": [
+        {
+          "name": "pane"
+        }
+      ]
+    },
+    {
+      "name": "pane.write",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "description": "Raw bytes for the pane's terminal, base64-encoded.",
+          "name": "data",
+          "required": true,
+          "schema": {
+            "description": "Raw bytes for the pane's terminal, base64-encoded.",
+            "type": "string"
+          }
+        },
+        {
+          "name": "pane",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/WriteResult"
+        }
+      },
+      "summary": "Write raw bytes to a pane's terminal. What a UI sends for keystrokes.",
+      "tags": [
+        {
+          "name": "pane"
+        }
+      ]
+    },
+    {
+      "name": "pane.run",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "description": "A shell command line. It is typed into the pane followed by Enter.",
+          "name": "command",
+          "required": true,
+          "schema": {
+            "description": "A shell command line. It is typed into the pane followed by Enter.",
+            "type": "string"
+          }
+        },
+        {
+          "name": "pane",
+          "required": false,
+          "schema": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/WriteResult"
+        }
+      },
+      "summary": "Type a shell command into a pane and press Enter.",
+      "tags": [
+        {
+          "name": "pane"
+        }
+      ]
+    },
+    {
+      "name": "pane.read",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "description": "How many lines from the end. Defaults to 100.",
+          "name": "lines",
+          "required": false,
+          "schema": {
+            "description": "How many lines from the end. Defaults to 100.",
+            "format": "uint32",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "pane",
+          "required": false,
+          "schema": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "source",
+          "required": false,
+          "schema": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReadSource"
+              }
+            ],
+            "default": "recent-unwrapped"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/ReadResult"
+        }
+      },
+      "summary": "Recent terminal output of a pane as plain text.",
+      "tags": [
+        {
+          "name": "pane"
+        }
+      ]
+    },
+    {
+      "name": "pane.snapshot",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "pane",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "description": "Rows to scroll back from the live screen. 0 or absent is the live screen.",
+          "name": "scrollback",
+          "required": false,
+          "schema": {
+            "description": "Rows to scroll back from the live screen. 0 or absent is the live screen.",
+            "format": "uint32",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/PaneSnapshot"
+        }
+      },
+      "summary": "The pane's screen as escape sequences, for a UI that is attaching.",
+      "tags": [
+        {
+          "name": "pane"
+        }
+      ]
+    },
+    {
+      "name": "pane.wait_output",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "description": "Also accept a line that was already on screen. Off by default: only\nlines that appeared after the last command was sent to the pane with\n`pane.run`, `pane.send_text` (with `enter`) or `agent.prompt` count,\nor after this call started if there was none. That way a result left\nover from an earlier run is not mistaken for the new one.",
+          "name": "include_existing",
+          "required": false,
+          "schema": {
+            "default": false,
+            "description": "Also accept a line that was already on screen. Off by default: only\nlines that appeared after the last command was sent to the pane with\n`pane.run`, `pane.send_text` (with `enter`) or `agent.prompt` count,\nor after this call started if there was none. That way a result left\nover from an earlier run is not mistaken for the new one.",
+            "type": "boolean"
+          }
+        },
+        {
+          "description": "How many recent lines to search. Defaults to 200.",
+          "name": "lines",
+          "required": false,
+          "schema": {
+            "description": "How many recent lines to search. Defaults to 200.",
+            "format": "uint32",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "pane",
+          "required": false,
+          "schema": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "description": "Regular expression, matched against each unwrapped line.",
+          "name": "regex",
+          "required": true,
+          "schema": {
+            "description": "Regular expression, matched against each unwrapped line.",
+            "type": "string"
+          }
+        },
+        {
+          "description": "Defaults to 60000. 0 waits without limit.",
+          "name": "timeout_ms",
+          "required": false,
+          "schema": {
+            "description": "Defaults to 60000. 0 waits without limit.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/WaitOutputResult"
+        }
+      },
+      "summary": "Block until a line of the pane's output matches a regular expression.",
+      "tags": [
+        {
+          "name": "pane"
+        }
+      ]
+    },
+    {
+      "name": "pane.report_state",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "description": "Agent kind, if the reporter knows it.",
+          "name": "agent",
+          "required": false,
+          "schema": {
+            "description": "Agent kind, if the reporter knows it.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "message",
+          "required": false,
+          "schema": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "pane",
+          "required": false,
+          "schema": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "state",
+          "required": true,
+          "schema": {
+            "$ref": "#/components/schemas/AgentState"
+          }
+        },
+        {
+          "description": "Forget the report after this long and fall back to detection.",
+          "name": "ttl_ms",
+          "required": false,
+          "schema": {
+            "description": "Forget the report after this long and fall back to detection.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/StateInfo"
+        }
+      },
+      "summary": "Report an agent's state from a hook. Overrides detection until the next report or until the program exits.",
+      "tags": [
+        {
+          "name": "pane"
+        }
+      ]
+    },
+    {
+      "name": "pane.clear_state",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "pane",
+          "required": false,
+          "schema": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/StateInfo"
+        }
+      },
+      "summary": "Drop the reported state and go back to detection.",
+      "tags": [
+        {
+          "name": "pane"
+        }
+      ]
+    },
+    {
+      "name": "layout.list",
+      "paramStructure": "by-name",
+      "params": [],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/LayoutListResult"
+        }
+      },
+      "summary": "Names of the saved layouts in the config directory.",
+      "tags": [
+        {
+          "name": "layout"
+        }
+      ]
+    },
+    {
+      "name": "layout.export",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "workspace",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/LayoutSpec"
+        }
+      },
+      "summary": "A workspace's current tabs and splits as a layout.",
+      "tags": [
+        {
+          "name": "layout"
+        }
+      ]
+    },
+    {
+      "name": "layout.save",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "description": "Written to `layouts/<name>.json` in the config directory.",
+          "name": "name",
+          "required": true,
+          "schema": {
+            "description": "Written to `layouts/<name>.json` in the config directory.",
+            "type": "string"
+          }
+        },
+        {
+          "name": "workspace",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/LayoutSaveResult"
+        }
+      },
+      "summary": "Export a workspace's arrangement to `layouts/<name>.json`.",
+      "tags": [
+        {
+          "name": "layout"
+        }
+      ]
+    },
+    {
+      "name": "layout.apply",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "description": "Name of a file in `layouts/`, without `.json`.",
+          "name": "name",
+          "required": false,
+          "schema": {
+            "description": "Name of a file in `layouts/`, without `.json`.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "description": "Or the layout itself.",
+          "name": "spec",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LayoutSpec"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Or the layout itself."
+          }
+        },
+        {
+          "description": "Workspace to add the layout's tabs to.",
+          "name": "workspace",
+          "required": true,
+          "schema": {
+            "description": "Workspace to add the layout's tabs to.",
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/WorkspaceInfo"
+        }
+      },
+      "summary": "Add a layout's tabs and panes to a workspace.",
+      "tags": [
+        {
+          "name": "layout"
+        }
+      ]
+    },
+    {
+      "name": "agent.start",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "description": "Extra arguments appended to the kind's launch command.",
+          "name": "args",
+          "required": false,
+          "schema": {
+            "description": "Extra arguments appended to the kind's launch command.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        {
+          "description": "Replaces the kind's launch command.",
+          "name": "command",
+          "required": false,
+          "schema": {
+            "description": "Replaces the kind's launch command.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "cwd",
+          "required": false,
+          "schema": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "description": "Pane to split when `pane` is absent. Defaults to the focused pane.",
+          "name": "from_pane",
+          "required": false,
+          "schema": {
+            "description": "Pane to split when `pane` is absent. Defaults to the focused pane.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "description": "A key of `agents.json` (`claude`, `codex`, `opencode`, `aider`, ...),\nor any label when `command` is given.",
+          "name": "kind",
+          "required": true,
+          "schema": {
+            "description": "A key of `agents.json` (`claude`, `codex`, `opencode`, `aider`, ...),\nor any label when `command` is given.",
+            "type": "string"
+          }
+        },
+        {
+          "description": "Unique name: lowercase letter, then up to 31 of `a-z 0-9 _ -`.",
+          "name": "name",
+          "required": true,
+          "schema": {
+            "description": "Unique name: lowercase letter, then up to 31 of `a-z 0-9 _ -`.",
+            "type": "string"
+          }
+        },
+        {
+          "description": "Pane to start in. Its shell must be idle at the prompt. Without it a\nnew pane is split off `from_pane`.",
+          "name": "pane",
+          "required": false,
+          "schema": {
+            "description": "Pane to start in. Its shell must be idle at the prompt. Without it a\nnew pane is split off `from_pane`.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "description": "Direction of that split. Defaults to `right`.",
+          "name": "split",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Direction"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Direction of that split. Defaults to `right`."
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/AgentEntry"
+        }
+      },
+      "summary": "Launch a named agent CLI in a pane.",
+      "tags": [
+        {
+          "name": "agent"
+        }
+      ]
+    },
+    {
+      "name": "agent.list",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "session",
+          "required": false,
+          "schema": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "workspace",
+          "required": false,
+          "schema": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/AgentListResult"
+        }
+      },
+      "summary": "Named agents and their states.",
+      "tags": [
+        {
+          "name": "agent"
+        }
+      ]
+    },
+    {
+      "name": "agent.get",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "description": "Agent name or pane id.",
+          "name": "agent",
+          "required": true,
+          "schema": {
+            "description": "Agent name or pane id.",
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/AgentEntry"
+        }
+      },
+      "summary": "One agent, by name or pane id.",
+      "tags": [
+        {
+          "name": "agent"
+        }
+      ]
+    },
+    {
+      "name": "agent.prompt",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "agent",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "description": "Inject even when the agent is blocked on a question.",
+          "name": "force",
+          "required": false,
+          "schema": {
+            "default": false,
+            "description": "Inject even when the agent is blocked on a question.",
+            "type": "boolean"
+          }
+        },
+        {
+          "description": "Press Enter after pasting. On by default.",
+          "name": "submit",
+          "required": false,
+          "schema": {
+            "default": true,
+            "description": "Press Enter after pasting. On by default.",
+            "type": "boolean"
+          }
+        },
+        {
+          "description": "The instruction. It is pasted into the agent's terminal.",
+          "name": "text",
+          "required": true,
+          "schema": {
+            "description": "The instruction. It is pasted into the agent's terminal.",
+            "type": "string"
+          }
+        },
+        {
+          "description": "Defaults to 600000 (ten minutes). 0 waits without limit.",
+          "name": "timeout_ms",
+          "required": false,
+          "schema": {
+            "description": "Defaults to 600000 (ten minutes). 0 waits without limit.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        {
+          "description": "States that end the wait. Defaults to `blocked`, `done` and `idle`.",
+          "name": "until",
+          "required": false,
+          "schema": {
+            "description": "States that end the wait. Defaults to `blocked`, `done` and `idle`.",
+            "items": {
+              "$ref": "#/components/schemas/AgentState"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        {
+          "description": "Block until the agent stops working: it reaches one of `until`.",
+          "name": "wait",
+          "required": false,
+          "schema": {
+            "default": false,
+            "description": "Block until the agent stops working: it reaches one of `until`.",
+            "type": "boolean"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/AgentPromptResult"
+        }
+      },
+      "summary": "Inject a prompt into an agent's terminal, optionally blocking until it leaves `working`.",
+      "tags": [
+        {
+          "name": "agent"
+        }
+      ]
+    },
+    {
+      "name": "agent.read",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "agent",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "lines",
+          "required": false,
+          "schema": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        {
+          "name": "source",
+          "required": false,
+          "schema": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReadSource"
+              }
+            ],
+            "default": "recent-unwrapped"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/ReadResult"
+        }
+      },
+      "summary": "Recent unwrapped terminal output of an agent.",
+      "tags": [
+        {
+          "name": "agent"
+        }
+      ]
+    },
+    {
+      "name": "agent.wait",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "agent",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "description": "Defaults to 600000. 0 waits without limit.",
+          "name": "timeout_ms",
+          "required": false,
+          "schema": {
+            "description": "Defaults to 600000. 0 waits without limit.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        {
+          "description": "The wait ends when the agent is in any of these states. `done` and\n`idle` both mean \"at rest\" and each satisfies the other.",
+          "name": "until",
+          "required": true,
+          "schema": {
+            "description": "The wait ends when the agent is in any of these states. `done` and\n`idle` both mean \"at rest\" and each satisfies the other.",
+            "items": {
+              "$ref": "#/components/schemas/AgentState"
+            },
+            "type": "array"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/WaitResult"
+        }
+      },
+      "summary": "Block until an agent reaches one of the given states.",
+      "tags": [
+        {
+          "name": "agent"
+        }
+      ]
+    },
+    {
+      "name": "agent.send_keys",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "agent",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "keys",
+          "required": true,
+          "schema": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/WriteResult"
+        }
+      },
+      "summary": "Press named keys in an agent's pane, for example to answer a permission prompt.",
+      "tags": [
+        {
+          "name": "agent"
+        }
+      ]
+    },
+    {
+      "name": "agent.stop",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "agent",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "description": "Close the pane instead of sending Ctrl-C.",
+          "name": "kill",
+          "required": false,
+          "schema": {
+            "default": false,
+            "description": "Close the pane instead of sending Ctrl-C.",
+            "type": "boolean"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/AgentEntry"
+        }
+      },
+      "summary": "Interrupt an agent with Ctrl-C, or close its pane with `kill`.",
+      "tags": [
+        {
+          "name": "agent"
+        }
+      ]
+    },
+    {
+      "name": "agent.rename",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "agent",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "name",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/AgentEntry"
+        }
+      },
+      "summary": "Rename an agent.",
+      "tags": [
+        {
+          "name": "agent"
+        }
+      ]
+    },
+    {
+      "name": "agent.explain",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "description": "Agent name or pane id.",
+          "name": "agent",
+          "required": true,
+          "schema": {
+            "description": "Agent name or pane id.",
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/AgentExplain"
+        }
+      },
+      "summary": "Why the agent is in its current state: the process seen, the rule matched, the screen text used.",
+      "tags": [
+        {
+          "name": "agent"
+        }
+      ]
+    },
+    {
+      "name": "events.subscribe",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "description": "Limit `state` and `output` events to these panes.",
+          "name": "panes",
+          "required": false,
+          "schema": {
+            "description": "Limit `state` and `output` events to these panes.",
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        {
+          "description": "Defaults to `tree` and `state`.",
+          "name": "topics",
+          "required": false,
+          "schema": {
+            "description": "Defaults to `tree` and `state`.",
+            "items": {
+              "$ref": "#/components/schemas/Topic"
+            },
+            "type": "array"
+          }
+        },
+        {
+          "description": "Set by interactive UIs. While one is attached, a pane that finishes\nin the focused tab goes straight to `idle` instead of `done`.",
+          "name": "ui",
+          "required": false,
+          "schema": {
+            "default": false,
+            "description": "Set by interactive UIs. While one is attached, a pane that finishes\nin the focused tab goes straight to `idle` instead of `done`.",
+            "type": "boolean"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/SubscribeResult"
+        }
+      },
+      "summary": "Turn this connection into an event stream. After the response, the daemon sends `event` notifications.",
+      "tags": [
+        {
+          "name": "events"
+        }
+      ]
+    }
+  ],
+  "openrpc": "1.3.2",
+  "x-errors": [
+    {
+      "code": -32700,
+      "message": "parse_error"
+    },
+    {
+      "code": -32600,
+      "message": "invalid_request"
+    },
+    {
+      "code": -32601,
+      "message": "method_not_found"
+    },
+    {
+      "code": -32602,
+      "message": "invalid_params"
+    },
+    {
+      "code": -32603,
+      "message": "internal"
+    },
+    {
+      "code": -32001,
+      "message": "not_found"
+    },
+    {
+      "code": -32002,
+      "message": "already_exists"
+    },
+    {
+      "code": -32003,
+      "message": "agent_blocked"
+    },
+    {
+      "code": -32004,
+      "message": "pane_dead"
+    },
+    {
+      "code": -32005,
+      "message": "git"
+    },
+    {
+      "code": -32006,
+      "message": "invalid_state"
+    },
+    {
+      "code": -32007,
+      "message": "events_lost"
+    },
+    {
+      "code": -32008,
+      "message": "unsupported"
+    }
+  ],
+  "x-notifications": [
+    {
+      "name": "event",
+      "params": {
+        "$ref": "#/components/schemas/Event"
+      },
+      "summary": "Pushed by the daemon after events.subscribe. `params` is one Event."
+    }
+  ],
+  "x-protocol-version": 1,
+  "x-transport": {
+    "framing": "newline-delimited JSON, UTF-8",
+    "notifications": "a request without an id gets no response; batches are not supported",
+    "unix": "$PADDOCK_SOCKET, else $XDG_RUNTIME_DIR/paddock/core-server.sock, else /tmp/paddock-<uid>/core-server.sock",
+    "windows": "\\\\.\\pipe\\paddock-core-server-<user>"
+  }
+}

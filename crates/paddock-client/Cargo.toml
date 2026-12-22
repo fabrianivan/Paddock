@@ -3,7 +3,6 @@ name = "paddock-client"
 description = "Socket transport and a blocking JSON-RPC client for the paddock daemon"
 version.workspace = true
 edition.workspace = true
-license.workspace = true
 
 [dependencies]
 paddock-proto.workspace = true

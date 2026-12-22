@@ -3,7 +3,6 @@ name = "paddock-proto"
 description = "JSON-RPC schema shared by the paddock daemon, CLI and UI"
 version.workspace = true
 edition.workspace = true
-license.workspace = true
 
 [dependencies]
 serde.workspace = true

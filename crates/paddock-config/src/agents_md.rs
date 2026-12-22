@@ -29,8 +29,10 @@ pub fn render(dir: &Path) -> String {
     s.push_str("## The three steps of any change\n\n");
     s.push_str("1. Edit the JSON file (table below). Keep it valid JSON: no comments, no trailing commas.\n");
     s.push_str("2. Check it: `agent-ctl config check` prints every problem and exits non-zero if there is one.\n");
-    s.push_str("3. Apply it: `agent-ctl config reload`. The daemon re-reads the directory and every open UI follows. \
-                (The UI also notices saved files by itself within about a second.)\n\n");
+    s.push_str(
+        "3. Apply it: `agent-ctl config reload`. The daemon re-reads the directory and every open UI follows. \
+                (The UI also notices saved files by itself within about a second.)\n\n",
+    );
     s.push_str(
         "A file that fails to parse is ignored and the previous settings stay in force, so a bad edit cannot break the app. \
          Unknown keys are errors, which catches typos. `agent-ctl config show` prints the settings in effect after merging.\n\n",
@@ -42,17 +44,25 @@ pub fn render(dir: &Path) -> String {
     s.push_str("| `keybindings.json` | Prefix key and every key binding | `schema/keybindings.schema.json` |\n");
     s.push_str("| `theme.json` | Colours, status glyphs, border style | `schema/theme.schema.json` |\n");
     s.push_str("| `agents.json` | Agent kinds: launch command, process detection, screen rules | `schema/agents.schema.json` |\n");
-    s.push_str("| `layouts/<name>.json` | A saved arrangement of tabs and split panes | `schema/layout.schema.json` |\n");
-    s.push_str("| `mods/<name>.json` | Hooks, extra keys, sidebar sections, theme tweaks | `schema/mod.schema.json` |\n");
+    s.push_str(
+        "| `layouts/<name>.json` | A saved arrangement of tabs and split panes | `schema/layout.schema.json` |\n",
+    );
+    s.push_str(
+        "| `mods/<name>.json` | Hooks, extra keys, sidebar sections, theme tweaks | `schema/mod.schema.json` |\n",
+    );
     s.push_str("| `schema/agents.builtin.json` | The built-in agent kinds, for reference (read-only) | |\n");
-    s.push_str("| `AGENTS.md`, `schema/*.schema.json` | Generated. Do not edit; your changes would be overwritten | |\n\n");
+    s.push_str(
+        "| `AGENTS.md`, `schema/*.schema.json` | Generated. Do not edit; your changes would be overwritten | |\n\n",
+    );
 
     s.push_str("## config.json\n\n```json\n");
     s.push_str(crate::load::DEFAULT_CONFIG.trim_end());
     s.push_str("\n```\n\n");
     s.push_str("- `shell`: program for new panes; `null` means `$SHELL`.\n");
     s.push_str("- `ui.sidebar.sections`: any of `\"tree\"`, `\"agents\"`, `\"mods\"`, in display order.\n");
-    s.push_str("- `detection.*` are milliseconds. Raise `rest_debounce_ms` if an agent flickers between working and done.\n");
+    s.push_str(
+        "- `detection.*` are milliseconds. Raise `rest_debounce_ms` if an agent flickers between working and done.\n",
+    );
     s.push_str("- Changes to `shell` and `scrollback_lines` apply to panes created afterwards.\n\n");
 
     s.push_str("## keybindings.json\n\n");
@@ -90,7 +100,9 @@ pub fn render(dir: &Path) -> String {
     s.push_str("- Use it: `agent-ctl workspace create --path <dir> --layout <name>` or `agent-ctl layout apply <name> --workspace <id>`.\n");
     s.push_str("- Save the arrangement on screen as a layout: `agent-ctl layout save <name> --workspace <id>`.\n\n");
 
-    s.push_str("## mods/<name>.json\n\nA mod bundles changes that belong together. All keys are optional.\n\n```json\n");
+    s.push_str(
+        "## mods/<name>.json\n\nA mod bundles changes that belong together. All keys are optional.\n\n```json\n",
+    );
     s.push_str(crate::load::EXAMPLE_MOD.trim_end());
     s.push_str("\n```\n\n");
     s.push_str("- `enabled`: `false` switches the whole mod off.\n");
@@ -121,7 +133,9 @@ pub fn render(dir: &Path) -> String {
     s.push_str("Every pane is `working`, `blocked`, `done` or `idle`. Sources, most trusted first:\n\n");
     s.push_str("1. A report from the program itself, either the escape sequence `printf '\\033]7501;blocked;message=needs approval\\007'` or `agent-ctl status set blocked --message \"needs approval\"`. It holds until the next report, `agent-ctl status clear`, or the program exits.\n");
     s.push_str("2. Screen rules from the agent's kind (above), then the generic rules.\n");
-    s.push_str("3. Recent output (`activity`), or for a plain shell, whether a command is running in the foreground.\n\n");
+    s.push_str(
+        "3. Recent output (`activity`), or for a plain shell, whether a command is running in the foreground.\n\n",
+    );
     s.push_str("`done` means the work finished and nobody has looked yet; it becomes `idle` when the pane is focused or typed into. Tabs, workspaces and sessions show the state of their neediest pane: blocked, then done, then working, then idle.\n\n");
 
     s.push_str("## Driving paddock from inside a pane\n\n");
@@ -133,7 +147,9 @@ pub fn render(dir: &Path) -> String {
     s.push_str("agent-ctl agent read reviewer --lines 120                            # its recent output, unwrapped\n");
     s.push_str("agent-ctl agent wait reviewer --until blocked --until done\n");
     s.push_str("agent-ctl agent send-keys reviewer y Enter                           # answer its question\n");
-    s.push_str("agent-ctl worktree create --repo . --branch fix-header               # isolated checkout + workspace\n");
+    s.push_str(
+        "agent-ctl worktree create --repo . --branch fix-header               # isolated checkout + workspace\n",
+    );
     s.push_str("agent-ctl tree                                                       # everything, with states\n");
     s.push_str("```\n\n");
     s.push_str("`agent-ctl --help` lists every command, and `agent-ctl api schema` prints the full JSON-RPC schema.\n");

@@ -3,7 +3,6 @@ name = "core-server"
 description = "The paddock daemon: owns every PTY and serves the JSON-RPC socket"
 version.workspace = true
 edition.workspace = true
-license.workspace = true
 
 [[bin]]
 name = "core-server"

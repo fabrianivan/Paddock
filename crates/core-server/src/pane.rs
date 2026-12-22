@@ -16,6 +16,9 @@ use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 
+/// How much text `mark_baseline` keeps.
+pub const BASELINE_LINES: usize = 2000;
+
 pub const DEFAULT_ROWS: u16 = 24;
 pub const DEFAULT_COLS: u16 = 80;
 
@@ -75,6 +78,10 @@ pub struct Pane {
     /// Daemon uptime in milliseconds at the last output and input; 0 = never.
     pub last_output: AtomicU64,
     pub last_input: AtomicU64,
+    /// The pane's text just before the last command was sent to it through
+    /// the API. `pane.wait_output` treats only later lines as new, so a
+    /// command that answers before the wait begins is not missed.
+    baseline: Mutex<Option<Vec<String>>>,
 }
 
 pub struct SpawnSpec {
@@ -109,9 +116,8 @@ pub fn spawn(shared: &Arc<Shared>, spec: SpawnSpec) -> Result<Arc<Pane>, RpcErro
     }
     let rows = spec.rows.max(2);
     let cols = spec.cols.max(2);
-    let pair = native_pty_system()
-        .openpty(PtySize { rows, cols, pixel_width: 0, pixel_height: 0 })
-        .map_err(internal)?;
+    let pair =
+        native_pty_system().openpty(PtySize { rows, cols, pixel_width: 0, pixel_height: 0 }).map_err(internal)?;
 
     let mut command = CommandBuilder::new(&argv[0]);
     command.args(&argv[1..]);
@@ -166,6 +172,7 @@ pub fn spawn(shared: &Arc<Shared>, spec: SpawnSpec) -> Result<Arc<Pane>, RpcErro
         detect: Mutex::new(Detect::new()),
         last_output: AtomicU64::new(0),
         last_input: AtomicU64::new(0),
+        baseline: Mutex::new(None),
     });
 
     let reader_pane = pane.clone();
@@ -238,11 +245,23 @@ impl Pane {
         let Some(w) = writer.as_mut() else {
             return Err(RpcError::new(paddock_proto::ErrorKind::PaneDead, format!("pane {} has exited", self.id)));
         };
-        w.write_all(bytes).and_then(|_| w.flush()).map_err(|e| {
-            RpcError::new(paddock_proto::ErrorKind::PaneDead, format!("pane {}: {e}", self.id))
-        })?;
+        w.write_all(bytes)
+            .and_then(|_| w.flush())
+            .map_err(|e| RpcError::new(paddock_proto::ErrorKind::PaneDead, format!("pane {}: {e}", self.id)))?;
         self.last_input.store(shared.uptime_ms().max(1), Ordering::Relaxed);
         Ok(bytes.len() as u32)
+    }
+
+    /// Remembers what the pane shows now. Call it right before sending a
+    /// command whose output someone may wait for.
+    pub fn mark_baseline(&self) {
+        let lines = self.read_text(BASELINE_LINES, ReadSource::RecentUnwrapped);
+        *self.baseline.lock().unwrap() = Some(lines);
+    }
+
+    /// The text recorded by the last `mark_baseline`.
+    pub fn baseline(&self) -> Option<Vec<String>> {
+        self.baseline.lock().unwrap().clone()
     }
 
     /// Whether the program has asked the terminal for bracketed paste.
@@ -262,9 +281,7 @@ impl Pane {
             meta.cols = cols;
         }
         if let Some(master) = self.master.lock().unwrap().as_ref() {
-            master
-                .resize(PtySize { rows, cols, pixel_width: 0, pixel_height: 0 })
-                .map_err(internal)?;
+            master.resize(PtySize { rows, cols, pixel_width: 0, pixel_height: 0 }).map_err(internal)?;
         }
         self.term.lock().unwrap().parser.screen_mut().set_size(rows, cols);
         // Programs repaint after a resize. Count it like a keystroke so the
@@ -289,12 +306,9 @@ impl Pane {
     /// time it sees that it has.
     pub fn poll_exit(&self) -> Option<Option<i32>> {
         let mut child = self.child.lock().unwrap();
-        let status = match child.as_mut() {
-            Some(c) => match c.try_wait() {
-                Ok(Some(status)) => status,
-                _ => return None,
-            },
-            None => return None,
+        let status = match child.as_mut()?.try_wait() {
+            Ok(Some(status)) => status,
+            _ => return None,
         };
         *child = None;
         drop(child);
@@ -377,12 +391,7 @@ impl Pane {
         // row" flag.
         let mut physical: Vec<(String, bool)> = Vec::new();
         let window = |screen: &vt100::Screen, take: usize| -> Vec<(String, bool)> {
-            screen
-                .rows(0, cols)
-                .enumerate()
-                .take(take)
-                .map(|(i, text)| (text, screen.row_wrapped(i as u16)))
-                .collect()
+            screen.rows(0, cols).enumerate().take(take).map(|(i, text)| (text, screen.row_wrapped(i as u16))).collect()
         };
 
         if source == ReadSource::Visible {
@@ -400,7 +409,8 @@ impl Pane {
                 // With `offset` rows scrolled back the window starts at
                 // row `total - offset`. The previous window started `rows`
                 // lower, except for the last step, which may overlap it.
-                let take = if offset > 0 && offset == total && total % rows != 0 { total % rows } else { rows };
+                let rest = total % rows;
+                let take = if offset > 0 && offset == total && rest != 0 { rest } else { rows };
                 let mut chunk = window(screen, take);
                 chunk.append(&mut physical);
                 physical = chunk;
@@ -450,13 +460,9 @@ impl Pane {
         let term = self.term.lock().unwrap();
         let screen = term.parser.screen();
         let (_, cols) = screen.size();
-        let mut lines: Vec<String> = screen
-            .rows(0, cols)
-            .map(|l| l.trim_end().to_string())
-            .filter(|l| !l.trim().is_empty())
-            .collect();
+        let mut lines: Vec<String> =
+            screen.rows(0, cols).map(|l| l.trim_end().to_string()).filter(|l| !l.trim().is_empty()).collect();
         let skip = lines.len().saturating_sub(max);
         lines.split_off(skip)
     }
 }
-

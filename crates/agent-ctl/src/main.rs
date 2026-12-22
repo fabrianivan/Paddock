@@ -77,11 +77,7 @@ fn absolute(path: &str) -> String {
     if expanded.is_absolute() {
         expanded.to_string_lossy().into_owned()
     } else {
-        std::env::current_dir()
-            .map(|d| d.join(&expanded))
-            .unwrap_or(expanded)
-            .to_string_lossy()
-            .into_owned()
+        std::env::current_dir().map(|d| d.join(&expanded)).unwrap_or(expanded).to_string_lossy().into_owned()
     }
 }
 
@@ -158,6 +154,18 @@ fn server(ctx: &Ctx, command: ServerCmd) -> Outcome {
         ServerCmd::Stop { force } => match ctx.existing() {
             Ok(mut client) => {
                 client.call::<ServerShutdown>(&ShutdownParams { force })?;
+                drop(client);
+                // The daemon answers first and exits a moment later. Return
+                // only once it is really gone, so a script can go straight on
+                // to starting a new one.
+                let deadline = std::time::Instant::now() + std::time::Duration::from_secs(10);
+                while paddock_client::transport::is_live(&ctx.socket) {
+                    if std::time::Instant::now() >= deadline {
+                        eprintln!("agent-ctl: the daemon accepted the stop but is still answering after 10 s");
+                        return Ok(1);
+                    }
+                    std::thread::sleep(std::time::Duration::from_millis(25));
+                }
                 ctx.show(&json!({ "stopped": true }), |_| "stopped".into());
                 Ok(0)
             }
@@ -196,7 +204,8 @@ fn session(ctx: &Ctx, command: SessionCmd) -> Outcome {
             ctx.show(&r, |r| format!("closed {} pane(s)", r.closed_panes));
         }
         SessionCmd::Focus { session } => {
-            let f = ctx.call::<FocusSet>(FocusParams { session: Some(session), workspace: None, tab: None, pane: None })?;
+            let f =
+                ctx.call::<FocusSet>(FocusParams { session: Some(session), workspace: None, tab: None, pane: None })?;
             ctx.show(&f, render::focus);
         }
     }
@@ -241,7 +250,8 @@ fn workspace(ctx: &Ctx, command: WorkspaceCmd) -> Outcome {
             ctx.show(&r, |r| format!("closed {} pane(s)", r.closed_panes));
         }
         WorkspaceCmd::Focus { workspace } => {
-            let f = ctx.call::<FocusSet>(FocusParams { session: None, workspace: Some(workspace), tab: None, pane: None })?;
+            let f =
+                ctx.call::<FocusSet>(FocusParams { session: None, workspace: Some(workspace), tab: None, pane: None })?;
             ctx.show(&f, render::focus);
         }
     }
@@ -370,7 +380,8 @@ fn pane(ctx: &Ctx, command: PaneCmd) -> Outcome {
             ctx.show(&r, |_| "closed".into());
         }
         PaneCmd::Focus { pane } => {
-            let f = ctx.call::<FocusSet>(FocusParams { session: None, workspace: None, tab: None, pane: Some(pane) })?;
+            let f =
+                ctx.call::<FocusSet>(FocusParams { session: None, workspace: None, tab: None, pane: Some(pane) })?;
             ctx.show(&f, render::focus);
         }
         PaneCmd::Resize { pane, rows, cols } => {
@@ -381,12 +392,8 @@ fn pane(ctx: &Ctx, command: PaneCmd) -> Outcome {
             ctx.show(&p, |p| format!("{} {}", p.id, p.title));
         }
         PaneCmd::SendText { pane, text, enter } => {
-            let r = ctx.call::<PaneSendText>(PaneSendTextParams {
-                pane: pane_or_current(pane),
-                text,
-                enter,
-                paste: None,
-            })?;
+            let r =
+                ctx.call::<PaneSendText>(PaneSendTextParams { pane: pane_or_current(pane), text, enter, paste: None })?;
             ctx.show(&r, |_| String::new());
         }
         PaneCmd::SendKeys { pane, keys } => {
@@ -398,11 +405,8 @@ fn pane(ctx: &Ctx, command: PaneCmd) -> Outcome {
             ctx.show(&r, |_| String::new());
         }
         PaneCmd::Read { pane, lines, source } => {
-            let r = ctx.call::<PaneRead>(PaneReadParams {
-                pane: pane_or_current(pane),
-                lines,
-                source: source.into(),
-            })?;
+            let r =
+                ctx.call::<PaneRead>(PaneReadParams { pane: pane_or_current(pane), lines, source: source.into() })?;
             ctx.show(&r, |r| r.text.clone());
         }
         PaneCmd::WaitOutput { pane, regex, timeout, lines, include_existing } => {
@@ -413,8 +417,18 @@ fn pane(ctx: &Ctx, command: PaneCmd) -> Outcome {
                 lines,
                 include_existing,
             })?;
-            ctx.show(&r, |r| r.line.clone().unwrap_or_else(|| if r.timed_out { "timed out".into() } else { "the pane exited".into() }));
-            return Ok(if r.matched { 0 } else if r.timed_out { EXIT_TIMEOUT } else { 1 });
+            ctx.show(&r, |r| {
+                r.line
+                    .clone()
+                    .unwrap_or_else(|| if r.timed_out { "timed out".into() } else { "the pane exited".into() })
+            });
+            return Ok(if r.matched {
+                0
+            } else if r.timed_out {
+                EXIT_TIMEOUT
+            } else {
+                1
+            });
         }
     }
     Ok(0)
@@ -444,11 +458,8 @@ fn agent(ctx: &Ctx, command: AgentCmd) -> Outcome {
             ctx.show(&a, |a| render::agents(std::slice::from_ref(a)));
         }
         AgentCmd::Prompt { agent, text, wait, until, timeout, no_submit, force } => {
-            let text = if text == "-" {
-                std::io::read_to_string(std::io::stdin()).map_err(ClientError::Io)?
-            } else {
-                text
-            };
+            let text =
+                if text == "-" { std::io::read_to_string(std::io::stdin()).map_err(ClientError::Io)? } else { text };
             let r = ctx.call::<AgentPrompt>(AgentPromptParams {
                 agent,
                 text,
@@ -608,7 +619,9 @@ fn config(ctx: &Ctx, command: ConfigCmd) -> Outcome {
                 Some("mods") => serde_json::to_value(&loaded.mods),
                 Some("layouts") => serde_json::to_value(&loaded.layouts),
                 Some(other) => {
-                    eprintln!("agent-ctl: unknown section `{other}`: use config, keybindings, theme, agents, mods or layouts");
+                    eprintln!(
+                        "agent-ctl: unknown section `{other}`: use config, keybindings, theme, agents, mods or layouts"
+                    );
                     return Ok(1);
                 }
             }

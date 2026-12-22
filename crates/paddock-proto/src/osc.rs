@@ -24,12 +24,7 @@ pub const OSC_STATUS: &str = "7501";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum StatusReport {
-    Set {
-        state: AgentState,
-        agent: Option<String>,
-        message: Option<String>,
-        ttl_ms: Option<u64>,
-    },
+    Set { state: AgentState, agent: Option<String>, message: Option<String>, ttl_ms: Option<u64> },
     Clear,
 }
 

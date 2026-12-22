@@ -4,9 +4,7 @@
 //! by its owner. On Windows the same `path` is a named pipe such as
 //! `\\.\pipe\paddock-core-server-alice`. Callers never need to know which.
 
-use interprocess::local_socket::{
-    prelude::*, GenericFilePath, ListenerOptions, Name, Stream,
-};
+use interprocess::local_socket::{prelude::*, GenericFilePath, ListenerOptions, Name, Stream};
 use std::io::{self, Read, Write};
 use std::sync::Arc;
 
@@ -59,10 +57,7 @@ pub fn is_live(path: &str) -> bool {
 /// file left behind by a daemon that died is replaced.
 pub fn listen(path: &str) -> io::Result<Listener> {
     if is_live(path) {
-        return Err(io::Error::new(
-            io::ErrorKind::AddrInUse,
-            format!("a daemon is already listening on {path}"),
-        ));
+        return Err(io::Error::new(io::ErrorKind::AddrInUse, format!("a daemon is already listening on {path}")));
     }
     prepare(path)?;
     let listener = ListenerOptions::new().name(name(path)?).create_sync()?;

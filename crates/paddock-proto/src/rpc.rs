@@ -75,11 +75,7 @@ pub struct RpcError {
 
 impl RpcError {
     pub fn new(kind: ErrorKind, message: impl Into<String>) -> Self {
-        RpcError {
-            code: kind.code(),
-            message: message.into(),
-            data: Some(serde_json::json!({ "kind": kind })),
-        }
+        RpcError { code: kind.code(), message: message.into(), data: Some(serde_json::json!({ "kind": kind })) }
     }
 
     pub fn kind(&self) -> Option<ErrorKind> {

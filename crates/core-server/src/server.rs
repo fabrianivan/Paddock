@@ -5,8 +5,8 @@ use crate::hub::{encode, Outbox, OUTBOX_CAPACITY};
 use crate::shared::Shared;
 use paddock_client::transport::{self, Conn, Listener};
 use paddock_proto::{
-    ErrorKind, Event, EventsSubscribe, Method, Request, Response, RpcError, SubscribeParams,
-    SubscribeResult, JSONRPC_VERSION,
+    ErrorKind, Event, EventsSubscribe, Method, Request, Response, RpcError, SubscribeParams, SubscribeResult,
+    JSONRPC_VERSION,
 };
 use serde_json::Value;
 use std::io::{BufRead, BufReader, Write};
@@ -20,9 +20,7 @@ pub fn serve(shared: Arc<Shared>, listener: Listener) {
         match transport::accept(&listener) {
             Ok(conn) => {
                 let shared = shared.clone();
-                let spawned = std::thread::Builder::new()
-                    .name("client".into())
-                    .spawn(move || connection(shared, conn));
+                let spawned = std::thread::Builder::new().name("client".into()).spawn(move || connection(shared, conn));
                 if let Err(e) = spawned {
                     eprintln!("cannot start a thread for a client: {e}");
                 }
@@ -112,20 +110,14 @@ fn handle_line(
         Err(e) => {
             respond(
                 outbox,
-                Response::err(
-                    id_hint.unwrap_or(Value::Null),
-                    RpcError::new(ErrorKind::InvalidRequest, e.to_string()),
-                ),
+                Response::err(id_hint.unwrap_or(Value::Null), RpcError::new(ErrorKind::InvalidRequest, e.to_string())),
             );
             return;
         }
     };
     if request.jsonrpc != JSONRPC_VERSION {
         if let Some(id) = request.id {
-            respond(
-                outbox,
-                Response::err(id, RpcError::new(ErrorKind::InvalidRequest, "jsonrpc must be \"2.0\"")),
-            );
+            respond(outbox, Response::err(id, RpcError::new(ErrorKind::InvalidRequest, "jsonrpc must be \"2.0\"")));
         }
         return;
     }

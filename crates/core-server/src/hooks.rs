@@ -24,8 +24,7 @@ fn fields(event: &Event) -> BTreeMap<&'static str, String> {
             f.insert("new", new.state.to_string());
             f.insert("message", new.message.clone().unwrap_or_default());
         }
-        Event::PaneCreated { pane, tab, workspace, session }
-        | Event::PaneClosed { pane, tab, workspace, session } => {
+        Event::PaneCreated { pane, tab, workspace, session } | Event::PaneClosed { pane, tab, workspace, session } => {
             f.insert("pane", pane.clone());
             f.insert("tab", tab.clone());
             f.insert("workspace", workspace.clone());
@@ -98,7 +97,8 @@ fn run(shared: &Shared, hook: &Hook, event: &Event, fields: &BTreeMap<&'static s
         .stdin(Stdio::piped())
         .stdout(Stdio::null())
         .stderr(Stdio::inherit());
-    for (key, var) in [("pane", env::PANE), ("tab", env::TAB), ("workspace", env::WORKSPACE), ("session", env::SESSION)] {
+    for (key, var) in [("pane", env::PANE), ("tab", env::TAB), ("workspace", env::WORKSPACE), ("session", env::SESSION)]
+    {
         if let Some(value) = fields.get(key).filter(|v| !v.is_empty()) {
             command.env(var, value);
         }

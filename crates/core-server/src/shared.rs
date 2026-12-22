@@ -41,13 +41,7 @@ pub struct Shared {
 }
 
 impl Shared {
-    pub fn new(
-        loaded: Loaded,
-        socket: String,
-        state_dir: PathBuf,
-        engine: Sender<()>,
-        hooks: Sender<Event>,
-    ) -> Shared {
+    pub fn new(loaded: Loaded, socket: String, state_dir: PathBuf, engine: Sender<()>, hooks: Sender<Event>) -> Shared {
         Shared {
             core: Mutex::new(Core::new()),
             hub: Hub::default(),

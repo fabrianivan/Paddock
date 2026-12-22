@@ -18,10 +18,7 @@ fn git(dir: &Path, args: &[&str]) -> Result<String, RpcError> {
         Ok(String::from_utf8_lossy(&output.stdout).trim_end().to_string())
     } else {
         let stderr = String::from_utf8_lossy(&output.stderr);
-        Err(RpcError::new(
-            ErrorKind::Git,
-            format!("git {}: {}", args.join(" "), stderr.trim()),
-        ))
+        Err(RpcError::new(ErrorKind::Git, format!("git {}: {}", args.join(" "), stderr.trim())))
     }
 }
 
@@ -78,8 +75,7 @@ pub fn add_worktree(
         ));
     }
     if let Some(parent) = path.parent() {
-        std::fs::create_dir_all(parent)
-            .map_err(|e| RpcError::internal(format!("{}: {e}", parent.display())))?;
+        std::fs::create_dir_all(parent).map_err(|e| RpcError::internal(format!("{}: {e}", parent.display())))?;
     }
     let path_text = path.to_string_lossy().into_owned();
     let created_branch = !branch_exists(&repo, branch);
@@ -147,11 +143,7 @@ pub fn list_worktrees(repo_hint: &Path) -> Result<Vec<WorktreeEntry>, RpcError> 
 pub fn refresh_branches(shared: &Shared) {
     let paths: Vec<(String, PathBuf)> = {
         let core = shared.core.lock().unwrap();
-        core.sessions
-            .iter()
-            .flat_map(|s| s.workspaces.iter())
-            .map(|w| (w.id.clone(), w.path.clone()))
-            .collect()
+        core.sessions.iter().flat_map(|s| s.workspaces.iter()).map(|w| (w.id.clone(), w.path.clone())).collect()
     };
     let branches: Vec<(String, Option<String>)> =
         paths.into_iter().map(|(id, path)| (id, current_branch(&path))).collect();

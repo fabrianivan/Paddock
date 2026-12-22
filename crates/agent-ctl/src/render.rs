@@ -35,8 +35,19 @@ fn pane_label(p: &PaneInfo) -> String {
     }
 }
 
+/// Shortens `text` to `width` characters, marking the cut with an ellipsis.
+fn clip(text: &str, width: usize) -> String {
+    if text.chars().count() <= width {
+        return text.to_string();
+    }
+    let mut out: String = text.chars().take(width.saturating_sub(1)).collect();
+    out.push('…');
+    out
+}
+
 fn pane_line(p: &PaneInfo) -> String {
-    let mut line = format!("{:<5} {:<22} {} {:<8}", p.id, pane_label(p), badge(p.state.state), p.state.state);
+    let mut line =
+        format!("{:<5} {:<22} {} {:<8}", p.id, clip(&pane_label(p), 22), badge(p.state.state), p.state.state);
     if let Some(message) = &p.state.message {
         line.push_str(&format!(" {message}"));
     }
@@ -98,7 +109,10 @@ pub fn workspaces(workspaces: &[WorkspaceInfo]) -> String {
                 w.id,
                 w.name,
                 paddock_config::display_path(std::path::Path::new(&w.path)),
-                w.worktree.as_ref().map(|wt| format!("  (worktree of {}, branch {})", wt.repo, wt.branch)).unwrap_or_default(),
+                w.worktree
+                    .as_ref()
+                    .map(|wt| format!("  (worktree of {}, branch {})", wt.repo, wt.branch))
+                    .unwrap_or_default(),
                 rollup(&w.rollup)
             )
         })
@@ -108,7 +122,9 @@ pub fn workspaces(workspaces: &[WorkspaceInfo]) -> String {
 
 pub fn tabs(tabs: &[TabInfo]) -> String {
     tabs.iter()
-        .map(|t| format!("{:<5} {:<5} {:<16} {} pane(s)  [{}]", t.id, t.workspace, t.name, t.panes.len(), rollup(&t.rollup)))
+        .map(|t| {
+            format!("{:<5} {:<5} {:<16} {} pane(s)  [{}]", t.id, t.workspace, t.name, t.panes.len(), rollup(&t.rollup))
+        })
         .collect::<Vec<_>>()
         .join("\n")
 }
