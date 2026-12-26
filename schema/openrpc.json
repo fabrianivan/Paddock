@@ -520,7 +520,7 @@
           },
           {
             "const": "env",
-            "description": "`PADDOCK_AGENT` in the foreground process's environment.",
+            "description": "`PADDOCK_AGENT` in the foreground process's environment (Linux only).",
             "type": "string"
           },
           {

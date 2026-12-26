@@ -30,7 +30,7 @@ impl Table {
 }
 
 /// Whether to use `ps` although `/proc` is there (`PADDOCK_PROCINFO=ps`).
-#[cfg(unix)]
+#[cfg(target_os = "linux")]
 fn force_ps() -> bool {
     static FORCE: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     *FORCE.get_or_init(|| std::env::var("PADDOCK_PROCINFO").is_ok_and(|v| v.eq_ignore_ascii_case("ps")))

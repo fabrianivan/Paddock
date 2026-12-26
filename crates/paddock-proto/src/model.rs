@@ -188,7 +188,7 @@ pub struct ProcessInfo {
 pub enum DetectedBy {
     /// Foreground process inspection matched an agent manifest.
     Process,
-    /// `PADDOCK_AGENT` in the foreground process's environment.
+    /// `PADDOCK_AGENT` in the foreground process's environment (Linux only).
     Env,
     /// Launched with `agent.start`.
     Started,

@@ -380,7 +380,9 @@ fn workspaces_come_back_after_the_daemon_restarts() {
     let tree = c.call::<TreeGet>(&Empty {}).unwrap();
     assert_eq!(tree.sessions.iter().map(|s| s.name.as_str()).collect::<Vec<_>>(), vec!["main", "side"]);
     let demo = &tree.sessions[0].workspaces[0];
-    assert_eq!((demo.name.as_str(), demo.path.as_str()), ("demo", work.as_str()));
+    // The daemon keeps the real path; a temp folder can sit behind a symlink (macOS).
+    let real_work = Path::new(&work).canonicalize().unwrap();
+    assert_eq!((demo.name.as_str(), Path::new(&demo.path)), ("demo", real_work.as_path()));
     assert_eq!(demo.tabs.iter().map(|t| t.name.as_str()).collect::<Vec<_>>(), vec!["main", "Servers"]);
     assert_eq!(demo.active_tab.as_deref(), Some(demo.tabs[1].id.as_str()), "the tab in front is in front again");
     let main = &demo.tabs[0];
@@ -764,11 +766,14 @@ fn an_agent_is_recognised_from_its_process_without_being_declared() {
     daemon.run(&pane, "quit");
     wait_until("the agent to be gone", 10_000, || daemon.pane(&pane).agent.is_none());
 
-    // A wrapper can name the kind through the environment.
-    daemon.run(&pane, "PADDOCK_AGENT=codex sleep 2");
-    wait_until("the env hint to be read", 10_000, || {
-        daemon.pane(&pane).agent.is_some_and(|a| a.kind == "codex" && a.detected_by == DetectedBy::Env)
-    });
+    // A wrapper can name the kind through the environment. Another process's
+    // environment is only readable through `/proc`, so this is Linux only.
+    if cfg!(target_os = "linux") {
+        daemon.run(&pane, "PADDOCK_AGENT=codex sleep 2");
+        wait_until("the env hint to be read", 10_000, || {
+            daemon.pane(&pane).agent.is_some_and(|a| a.kind == "codex" && a.detected_by == DetectedBy::Env)
+        });
+    }
 }
 
 // ---------------------------------------------------------------------------

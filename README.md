@@ -180,7 +180,7 @@ Run and seen working on Linux (x86-64):
 
 Written but not run:
 
-- **macOS itself.** Nothing was compiled or run on a Mac. The macOS code path (process inspection through `ps`, working directories through `lsof`) passes the test suite on Linux, and its `ps` invocation was written against the BSD `ps` rules, but a first build on macOS may still turn up something. `.github/workflows/ci.yml` builds and tests on macOS as soon as the code is on GitHub.
+- **macOS itself.** Nothing was compiled or run on a Mac. The code a Mac uses (process inspection through `ps`, working directories through `lsof`) was compiled and passes the test suite on Linux with the Linux-only branches switched off and the temp folder behind a symlink, as macOS has it. Its `ps` invocation was written against the BSD `ps` rules. A first build on macOS may still turn up something. `.github/workflows/ci.yml` builds and tests on macOS as soon as the code is on GitHub. One thing is Linux only by design: naming an agent's kind through `PADDOCK_AGENT` in a program's environment, because another process's environment is only readable through `/proc`.
 - **Windows.** The named-pipe transport and the detached start are written, but nothing was compiled for Windows. Detecting the foreground process is not implemented there, so on Windows only reports and screen rules would set a state.
 - **The agent CLIs in a signed-in session.** The screen rules for Claude Code, Codex and the others were written from how those tools look, and tested only against a stand-in agent. Expect to adjust `agents.json`; `agent-ctl agent explain` shows what a pane's rules saw.
 
