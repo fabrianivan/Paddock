@@ -24,7 +24,7 @@
           { "name": "numbered-choice", "state": "blocked", "pattern": "❯\\s*1\\.\\s*\\S" },
           { "name": "plan-approval", "state": "blocked", "pattern": "(?i)would you like to proceed" },
           { "name": "question-footer", "state": "blocked", "pattern": "(?i)enter to (select|confirm).*esc to cancel" },
-          { "name": "esc-to-interrupt", "state": "working", "pattern": "(?i)\\besc to interrupt\\b" },
+          { "name": "esc-to-interrupt", "state": "working", "pattern": "(?i)\\b(esc|escape|ctrl\\+c|enter) to interrupt\\b" },
           { "name": "shortcuts-hint", "state": "idle", "pattern": "(?i)\\? for shortcuts" }
         ]
       },
@@ -44,7 +44,7 @@
           { "name": "approval-question", "state": "blocked", "pattern": "(?i)(allow command\\?|would you like to (run|apply|make)|needs your approval)" },
           { "name": "approval-choice", "state": "blocked", "pattern": "(?i)yes, (proceed|continue|allow|approve)" },
           { "name": "confirm-footer", "state": "blocked", "pattern": "(?i)press enter to confirm or esc to (cancel|go back)" },
-          { "name": "esc-to-interrupt", "state": "working", "pattern": "(?i)\\besc to interrupt\\b" },
+          { "name": "esc-to-interrupt", "state": "working", "pattern": "(?i)\\b(esc|escape|ctrl\\+c|enter) to interrupt\\b" },
           { "name": "shortcuts-hint", "state": "idle", "pattern": "(?i)\\? for shortcuts" }
         ]
       },

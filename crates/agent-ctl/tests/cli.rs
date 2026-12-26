@@ -4,6 +4,7 @@
 
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
+use std::time::Duration;
 
 const FAKE_AGENT: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../tests/fixtures/fake_agent.py");
 const SCHEMA_DIR: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../schema");
@@ -152,6 +153,29 @@ fn the_daemon_starts_on_demand_and_the_basics_work() {
 }
 
 #[test]
+fn workspaces_come_back_at_the_next_start_unless_forgotten() {
+    let env = Env::new("restart");
+    env.ok(&["workspace", "create", "--name", "keep"]);
+    env.ok(&["tab", "create", "--workspace", "keep", "--name", "Servers"]);
+    env.ok(&["pane", "split", "--pane", "p1", "--direction", "right", "--title", "tests"]);
+    env.ok(&["server", "stop", "--force"]);
+    assert_eq!(env.run(&["server", "status"]).status.code(), Some(1));
+
+    // Any command starts the daemon again, and the arrangement with it.
+    let tree = env.ok(&["tree"]);
+    for needle in ["▸ keep (w1)", "main (t1)", "Servers (t2)", "tests"] {
+        assert!(tree.contains(needle), "`{needle}` missing from:\n{tree}");
+    }
+    assert_eq!(tree.matches("○ idle").count(), 3, "three fresh shells:\n{tree}");
+
+    // --forget gives a clean slate.
+    env.ok(&["server", "stop", "--force", "--forget"]);
+    let tree = env.ok(&["tree"]);
+    assert!(tree.contains("no workspaces"), "{tree}");
+    env.ok(&["server", "stop"]);
+}
+
+#[test]
 fn a_program_in_a_pane_orchestrates_a_helper_agent() {
     let env = Env::new("orchestrate");
     env.ok(&["workspace", "create", "--name", "proj"]);
@@ -222,15 +246,43 @@ fn status_commands_cover_both_forms_of_the_protocol() {
     // Naming a pane is a real request, so then a missing daemon is an error.
     assert_eq!(env.run(&["status", "set", "working", "--pane", "p1"]).status.code(), Some(1));
 
-    // Inside a pane the same command reports for that pane.
+    // Inside a pane the same command reports for that pane. A hook runs as
+    // a child of the agent; here a script stands in for the agent.
     env.ok(&["workspace", "create", "--name", "hooks"]);
-    env.ok(&["pane", "run", "--pane", "p1", "agent-ctl status set working --message from-a-hook; sleep 4"]);
-    let reached = env.run(&["agent", "wait", "p1", "--until", "working", "--timeout", "10000"]);
-    assert_eq!(reached.status.code(), Some(0));
-    let pane = env.json(&["pane", "get", "p1"]);
-    assert_eq!(pane["state"]["source"], "report");
-    assert_eq!(pane["state"]["message"], "from-a-hook");
-    env.ok(&["pane", "send-keys", "--pane", "p1", "C-c"]);
+    let report_of = |env: &Env| {
+        let deadline = std::time::Instant::now() + Duration::from_secs(10);
+        loop {
+            let state = env.json(&["pane", "get", "p1"])["state"].clone();
+            if state["source"] == "report" || std::time::Instant::now() >= deadline {
+                return state;
+            }
+            std::thread::sleep(Duration::from_millis(50));
+        }
+    };
+    env.ok(&["pane", "run", "--pane", "p1", "sh -c 'agent-ctl status set working --message from-a-hook; sleep 3'"]);
+    let state = report_of(&env);
+    assert_eq!((state["state"].as_str(), state["message"].as_str()), (Some("working"), Some("from-a-hook")), "{state}");
+    // When the program that reported is gone, so is its report.
+    let rested = env.run(&["agent", "wait", "p1", "--until", "done", "--until", "idle", "--timeout", "15000"]);
+    assert_eq!(rested.status.code(), Some(0));
+    assert_ne!(env.json(&["pane", "get", "p1"])["state"]["source"], "report");
+
+    // Typed at the prompt, the command is itself the foreground program for
+    // a moment. Its report must not vanish with it: it stays with the shell.
+    env.ok(&["pane", "run", "--pane", "p1", "agent-ctl status set blocked --message typed-by-hand"]);
+    let state = report_of(&env);
+    assert_eq!(
+        (state["state"].as_str(), state["message"].as_str()),
+        (Some("blocked"), Some("typed-by-hand")),
+        "{state}"
+    );
+    std::thread::sleep(Duration::from_millis(700));
+    assert_eq!(
+        env.json(&["pane", "get", "p1"])["state"]["message"],
+        "typed-by-hand",
+        "still there after the command exited"
+    );
+    env.ok(&["status", "clear", "--pane", "p1"]);
 
     assert_eq!(env.ok(&["status", "set", "blocked", "--pane", "p1", "--message", "approve the plan"]), "blocked");
     let pane = env.json(&["pane", "get", "p1"]);

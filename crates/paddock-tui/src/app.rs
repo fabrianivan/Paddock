@@ -144,9 +144,7 @@ fn build_keymap(cfg: &Loaded) -> (Key, HashMap<Vec<Key>, Binding>) {
 
 fn config_stamp(dir: &std::path::Path) -> Vec<(std::path::PathBuf, SystemTime)> {
     let mut files = vec![dir.join("config.json"), dir.join("keybindings.json"), dir.join("theme.json")];
-    if let Ok(entries) = std::fs::read_dir(dir.join("mods")) {
-        files.extend(entries.flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|e| e == "json")));
-    }
+    files.extend(paddock_config::mod_files(&dir.join("mods")));
     files.sort();
     files.into_iter().filter_map(|p| std::fs::metadata(&p).and_then(|m| m.modified()).ok().map(|t| (p, t))).collect()
 }
@@ -648,7 +646,7 @@ impl App {
                 self.call::<WorkspaceClose>(WorkspaceCloseParams { workspace, remove_worktree: false, force: false });
             }
             ConfirmAction::Shutdown => {
-                if self.call::<ServerShutdown>(ShutdownParams { force: true }).is_some() {
+                if self.call::<ServerShutdown>(ShutdownParams { force: true, forget: false }).is_some() {
                     self.quit = Some("stopped the daemon and every pane".into());
                 }
             }
@@ -1086,45 +1084,95 @@ impl App {
     }
 
     /// Bindings for the help overlay: key sequence and what it does.
+    /// The key bindings for the help overlay: grouped the way the actions
+    /// are, keys that do the same thing on one line, the nine tab keys as
+    /// one entry, and bindings that run commands at the end. A line with an
+    /// empty second part is a group heading.
     pub fn help_lines(&self) -> Vec<(String, String)> {
-        let mut lines: Vec<(String, String)> = self
-            .cfg
-            .keybindings
-            .bindings
-            .iter()
-            .filter_map(|(sequence, binding)| {
-                let what = match binding {
-                    Binding::Action(name) => describe(name, &Value::Null),
-                    Binding::Custom(c) => match (&c.description, &c.action, &c.run, &c.rpc) {
+        let prefix = &self.cfg.keybindings.prefix;
+        let show = |sequence: &str| sequence.replace("prefix", prefix);
+        let mut by_action: std::collections::BTreeMap<String, Vec<String>> = std::collections::BTreeMap::new();
+        let mut tab_keys: Vec<(u64, String)> = Vec::new();
+        let mut custom: Vec<(String, String)> = Vec::new();
+        for (sequence, binding) in &self.cfg.keybindings.bindings {
+            let (action, args) = match binding {
+                Binding::Action(name) => (Some(name.clone()), Value::Null),
+                Binding::Custom(c) if c.action.is_some() => (c.action.clone(), c.args.clone().unwrap_or(Value::Null)),
+                Binding::Custom(c) => {
+                    let what = match (&c.description, &c.run, &c.rpc) {
                         (Some(d), ..) => d.clone(),
-                        (None, Some(action), ..) => describe(action, c.args.as_ref().unwrap_or(&Value::Null)),
-                        (None, None, Some(run), _) => format!("run: {run}"),
-                        (None, None, None, Some(rpc)) => format!("call {}", rpc.method),
+                        (None, Some(run), _) => format!("run: {run}"),
+                        (None, None, Some(rpc)) => format!("call {}", rpc.method),
                         _ => String::new(),
-                    },
-                    Binding::Disabled(()) => return None,
-                };
-                Some((sequence.replace("prefix", &self.cfg.keybindings.prefix), what))
-            })
-            .collect();
-        lines.sort_by(|a, b| a.1.cmp(&b.1).then(a.0.cmp(&b.0)));
+                    };
+                    custom.push((show(sequence), what));
+                    continue;
+                }
+                Binding::Disabled(()) => continue,
+            };
+            let Some(action) = action else { continue };
+            match args.get("index").and_then(Value::as_u64) {
+                Some(index) if action == "tab.select" => tab_keys.push((index, show(sequence))),
+                _ => by_action.entry(action).or_default().push(show(sequence)),
+            }
+        }
+
+        let group_of = |action: &str| match action.split('.').next().unwrap_or("") {
+            "pane" | "scroll" => "Panes",
+            "tab" => "Tabs",
+            "workspace" | "worktree" | "session" => "Workspaces",
+            "agent" | "attention" => "Agents",
+            _ => "paddock",
+        };
+        let mut groups: Vec<(&str, Vec<(String, String)>)> =
+            ["Panes", "Tabs", "Workspaces", "Agents", "paddock"].into_iter().map(|g| (g, Vec::new())).collect();
+        let mut push = |group: &str, keys: String, what: String| {
+            if let Some((_, lines)) = groups.iter_mut().find(|(g, _)| *g == group) {
+                lines.push((keys, what));
+            }
+        };
+        for (action, what) in paddock_config::ACTIONS {
+            if *action == "tab.select" {
+                tab_keys.sort();
+                if let (Some(first), Some(last)) = (tab_keys.first(), tab_keys.last()) {
+                    let keys = if tab_keys.len() > 2 {
+                        format!("{} … {}", first.1, last.1.rsplit(' ').next().unwrap_or(&last.1))
+                    } else {
+                        tab_keys.iter().map(|(_, k)| k.as_str()).collect::<Vec<_>>().join(", ")
+                    };
+                    push("Tabs", keys, format!("Go to tab {} to {}", first.0, last.0));
+                }
+                continue;
+            }
+            if let Some(mut keys) = by_action.remove(*action) {
+                // Shortest first: `ctrl+b h` before `ctrl+b left`.
+                keys.sort_by_key(|k| (k.chars().count(), k.clone()));
+                push(group_of(action), keys.join(", "), what.to_string());
+            }
+        }
+
+        let mut lines = Vec::new();
+        for (group, entries) in groups {
+            if entries.is_empty() {
+                continue;
+            }
+            if !lines.is_empty() {
+                lines.push((String::new(), String::new()));
+            }
+            lines.push((group.to_string(), String::new()));
+            lines.extend(entries);
+        }
+        if !custom.is_empty() {
+            custom.sort();
+            lines.push((String::new(), String::new()));
+            lines.push(("From your config and mods".to_string(), String::new()));
+            lines.extend(custom);
+        }
         lines
     }
 
     pub fn prefix_label(&self) -> String {
         self.prefix.to_string()
-    }
-}
-
-fn describe(action: &str, args: &Value) -> String {
-    let text = paddock_config::ACTIONS
-        .iter()
-        .find(|(name, _)| *name == action)
-        .map(|(_, what)| what.to_string())
-        .unwrap_or_else(|| action.to_string());
-    match args.get("index").and_then(Value::as_u64) {
-        Some(index) if action == "tab.select" => format!("Go to tab {index}"),
-        _ => text,
     }
 }
 

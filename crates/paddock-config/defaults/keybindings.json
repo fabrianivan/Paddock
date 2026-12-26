@@ -7,6 +7,8 @@
     "prefix x": "pane.close",
     "prefix z": "pane.zoom",
     "prefix o": "pane.next",
+    "prefix ;": "pane.prev",
+    "prefix R": "pane.rename",
     "prefix left": "pane.focus_left",
     "prefix right": "pane.focus_right",
     "prefix up": "pane.focus_up",
@@ -34,6 +36,9 @@
     "prefix 8": { "action": "tab.select", "args": { "index": 8 } },
     "prefix 9": { "action": "tab.select", "args": { "index": 9 } },
     "prefix W": "workspace.new",
+    "prefix Q": "workspace.close",
+    "prefix S": "session.new",
+    "prefix A": "agent.start",
     "prefix g": "worktree.new",
     "prefix $": "workspace.rename",
     "prefix )": "workspace.next",
@@ -47,6 +52,7 @@
     "prefix ?": "help.toggle",
     "prefix q": "client.detach",
     "prefix d": "client.detach",
-    "prefix ctrl+b": "prefix.send"
+    "prefix ctrl+b": "prefix.send",
+    "prefix D": "server.shutdown"
   }
 }

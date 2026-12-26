@@ -77,10 +77,14 @@ pub enum ServerCmd {
     Start,
     /// Say whether the daemon is running and what it holds
     Status,
-    /// Stop the daemon. Ends every pane, so --force is needed while any run
+    /// Stop the daemon. Ends every pane, so --force is needed while any run.
+    /// The workspaces are reopened at the next start unless --forget is given
     Stop {
         #[arg(long)]
         force: bool,
+        /// Do not bring the workspaces back at the next start
+        #[arg(long)]
+        forget: bool,
     },
     /// Print the daemon's log
     Log,

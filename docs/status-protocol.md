@@ -44,6 +44,7 @@ This is the method `pane.report_state` (and `pane.clear_state`). Inside a pane t
 ## How a report is treated
 
 - It holds until the next report, a `clear`, its `ttl`, or until the program that was in the foreground when it arrived is no longer in the foreground. A report therefore cannot outlive the agent that made it: when the agent exits back to the shell, the report is dropped.
+- `agent-ctl status set` typed by hand at a shell prompt is itself the foreground program for a moment. The daemon knows that (the command sends its process id) and ties the report to the shell instead, so the badge stays until the next command runs in that pane.
 - `working` and `blocked` are shown as reported.
 - `done` is shown as `done` until someone looks at the pane, then as `idle`, the same as a `done` that paddock detected itself.
 - `idle` is shown as `idle`.

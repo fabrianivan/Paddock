@@ -151,9 +151,9 @@ fn server(ctx: &Ctx, command: ServerCmd) -> Outcome {
                 Ok(1)
             }
         },
-        ServerCmd::Stop { force } => match ctx.existing() {
+        ServerCmd::Stop { force, forget } => match ctx.existing() {
             Ok(mut client) => {
-                client.call::<ServerShutdown>(&ShutdownParams { force })?;
+                client.call::<ServerShutdown>(&ShutdownParams { force, forget })?;
                 drop(client);
                 // The daemon answers first and exits a moment later. Return
                 // only once it is really gone, so a script can go straight on
@@ -529,12 +529,16 @@ fn status(ctx: &Ctx, command: StatusCmd) -> Outcome {
             let explicit = pane.is_some();
             match reportable(pane) {
                 Some((mut client, pane)) => {
+                    // Inside the pane it reports for, say who is asking: see
+                    // `reporter_pid` in the protocol.
+                    let inside = env_var(env::PANE).as_deref() == Some(pane.as_str());
                     let s = client.call::<PaneReportState>(&PaneReportStateParams {
                         pane: Some(pane),
                         state: state.into(),
                         agent,
                         message,
                         ttl_ms: ttl,
+                        reporter_pid: inside.then(std::process::id),
                     })?;
                     ctx.show(&s, |s| s.state.to_string());
                 }

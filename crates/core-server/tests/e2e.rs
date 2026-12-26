@@ -19,6 +19,11 @@ struct Daemon {
 
 impl Daemon {
     fn start(name: &str) -> Daemon {
+        Daemon::launch(Daemon::fresh_dir(name))
+    }
+
+    /// A fresh set of directories with the test configuration in them.
+    fn fresh_dir(name: &str) -> PathBuf {
         let dir = std::env::temp_dir().join(format!("pdt-{}-{name}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(dir.join("config/mods")).unwrap();
@@ -43,6 +48,11 @@ impl Daemon {
             }}
         });
         std::fs::write(dir.join("config/agents.json"), agents.to_string()).unwrap();
+        dir
+    }
+
+    /// Starts a daemon on directories that already exist.
+    fn launch(dir: PathBuf) -> Daemon {
         let socket = dir.join("s.sock").to_string_lossy().into_owned();
         let log = std::fs::File::create(dir.join("daemon.log")).unwrap();
         let bin_dir = Path::new(env!("CARGO_BIN_EXE_core-server")).parent().unwrap().to_path_buf();
@@ -64,6 +74,14 @@ impl Daemon {
         let daemon = Daemon { child, dir, socket };
         wait_until("the daemon to answer", 10_000, || Client::connect(&daemon.socket).is_ok());
         daemon
+    }
+
+    /// Stops the daemon the way `agent-ctl server stop --force` does and
+    /// hands back its directories, so a new daemon can start on them.
+    fn stop_keeping_dir(mut self, forget: bool) -> PathBuf {
+        self.client().call::<ServerShutdown>(&ShutdownParams { force: true, forget }).unwrap();
+        assert!(self.child.wait().unwrap().success());
+        std::mem::take(&mut self.dir)
     }
 
     fn client(&self) -> Client {
@@ -156,7 +174,9 @@ impl Drop for Daemon {
                 eprintln!("--- daemon log ---\n{log}");
             }
         }
-        let _ = std::fs::remove_dir_all(&self.dir);
+        if !self.dir.as_os_str().is_empty() {
+            let _ = std::fs::remove_dir_all(&self.dir);
+        }
     }
 }
 
@@ -286,14 +306,147 @@ fn shutdown_needs_force_while_panes_run_and_then_ends_them() {
     let (_, pane) = daemon.workspace("demo");
     let pid = daemon.pane(&pane).pid.unwrap();
     assert_eq!(
-        rpc_kind(daemon.client().call::<ServerShutdown>(&ShutdownParams { force: false })),
+        rpc_kind(daemon.client().call::<ServerShutdown>(&ShutdownParams { force: false, forget: false })),
         ErrorKind::InvalidState
     );
-    daemon.client().call::<ServerShutdown>(&ShutdownParams { force: true }).unwrap();
+    daemon.client().call::<ServerShutdown>(&ShutdownParams { force: true, forget: false }).unwrap();
     let status = daemon.child.wait().unwrap();
     assert!(status.success());
     assert!(!Path::new(&daemon.socket).exists(), "the socket file is removed");
     wait_until("the pane's shell to end", 5_000, || !process_alive(pid));
+}
+
+#[test]
+fn workspaces_come_back_after_the_daemon_restarts() {
+    let daemon = Daemon::start("restore");
+    let work = daemon.work_dir();
+    std::fs::create_dir_all(Path::new(&work).join("deep/er")).unwrap();
+    std::fs::create_dir_all(Path::new(&work).join("other")).unwrap();
+    let mut c = daemon.client();
+
+    // A workspace with two tabs: a split with a moved shell and a named
+    // agent, and a tab running a command. And a second session.
+    let (w, p1) = daemon.workspace("demo");
+    daemon.run(&p1, "cd deep/er");
+    let p2 = split(&daemon, &p1, Direction::Right, None).id;
+    c.call::<PaneRename>(&PaneRenameParams { pane: Some(p2.clone()), title: "tests".into() }).unwrap();
+    daemon.wait_prompt(&p2);
+    daemon.start_fake(&p2, "helper", "");
+    c.call::<TabCreate>(&TabCreateParams {
+        workspace: Some(w.id.clone()),
+        name: Some("Servers".into()),
+        command: Some(vec!["sleep".into(), "300".into()]),
+        cwd: None,
+        env: BTreeMap::new(),
+        focus: true,
+    })
+    .unwrap();
+    let side = c.call::<SessionCreate>(&SessionCreateParams { name: Some("side".into()) }).unwrap();
+    c.call::<WorkspaceCreate>(&WorkspaceCreateParams {
+        session: Some(side.id.clone()),
+        name: Some("other".into()),
+        path: Some(format!("{work}/other")),
+        ..Default::default()
+    })
+    .unwrap();
+    wait_until("the shell to arrive in deep/er", 10_000, || {
+        std::fs::read_link(format!("/proc/{}/cwd", daemon.pane(&p1).pid.unwrap())).is_ok_and(|d| d.ends_with("deep/er"))
+    });
+    let old_pid = daemon.pane(&p1).pid.unwrap();
+    drop(c);
+
+    // The file appears by itself a moment after the changes...
+    let file = daemon.dir.join("state/workspaces.json");
+    wait_until("the arrangement to be saved", 10_000, || {
+        std::fs::read_to_string(&file).is_ok_and(|t| t.contains("Servers") && t.contains("\"other\""))
+    });
+
+    // ...and a stop saves the latest state before the panes go.
+    let dir = daemon.stop_keeping_dir(false);
+    wait_until("the old shell to end", 5_000, || !process_alive(old_pid));
+    let saved = std::fs::read_to_string(dir.join("state/workspaces.json")).unwrap();
+    assert!(saved.contains("deep/er") && saved.contains("\"tests\""), "{saved}");
+
+    // Start again: same sessions, workspaces, tabs, split and titles, with
+    // fresh shells in the same directories. Nothing is run by itself.
+    let daemon = Daemon::launch(dir);
+    let mut c = daemon.client();
+    let tree = c.call::<TreeGet>(&Empty {}).unwrap();
+    assert_eq!(tree.sessions.iter().map(|s| s.name.as_str()).collect::<Vec<_>>(), vec!["main", "side"]);
+    let demo = &tree.sessions[0].workspaces[0];
+    assert_eq!((demo.name.as_str(), demo.path.as_str()), ("demo", work.as_str()));
+    assert_eq!(demo.tabs.iter().map(|t| t.name.as_str()).collect::<Vec<_>>(), vec!["main", "Servers"]);
+    assert_eq!(demo.active_tab.as_deref(), Some(demo.tabs[1].id.as_str()), "the tab in front is in front again");
+    let main = &demo.tabs[0];
+    assert!(matches!(main.layout, Some(Layout::Split { direction: Direction::Right, .. })), "{:?}", main.layout);
+    assert_eq!(main.panes.len(), 2);
+    assert!(main.panes[0].cwd.ends_with("/work/deep/er"), "{}", main.panes[0].cwd);
+    assert_eq!(main.panes[1].title, "tests");
+    assert!(main.panes.iter().all(|p| p.alive && p.pid != Some(old_pid)));
+    let servers = &demo.tabs[1].panes[0];
+    assert_ne!(servers.command, vec!["sleep".to_string(), "300".to_string()], "commands are not rerun by default");
+    assert!(c.call::<AgentList>(&AgentListParams::default()).unwrap().agents.is_empty(), "nor are agents");
+    assert_eq!(tree.sessions[1].workspaces[0].name, "other");
+    drop(c);
+
+    // With both switches on, the command runs again and the agent is started
+    // again under its name.
+    let dir = daemon.stop_keeping_dir(false);
+    let config = dir.join("config/config.json");
+    let mut settings: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(&config).unwrap()).unwrap();
+    settings["restore"] = serde_json::json!({ "enabled": true, "agents": true, "commands": true });
+    std::fs::write(&config, settings.to_string()).unwrap();
+    // The stop above saved shells; put the command and the agent back into
+    // the file the way the first run had them.
+    let state = dir.join("state/workspaces.json");
+    std::fs::write(&state, &saved).unwrap();
+    let daemon = Daemon::launch(dir);
+    let mut c = daemon.client();
+    let tree = c.call::<TreeGet>(&Empty {}).unwrap();
+    let demo = &tree.sessions[0].workspaces[0];
+    assert_eq!(demo.tabs[1].panes[0].command, vec!["sleep".to_string(), "300".to_string()]);
+    let helper_pane = demo.tabs[0].panes[1].id.clone();
+    wait_until("the agent to be started again", 15_000, || {
+        c.call::<AgentGet>(&AgentRef { agent: "helper".into() }).is_ok_and(|a| a.running && a.pane == helper_pane)
+    });
+    drop(c);
+
+    // `forget` wipes the slate: the next start is empty.
+    let dir = daemon.stop_keeping_dir(true);
+    assert!(!dir.join("state/workspaces.json").exists());
+    let daemon = Daemon::launch(dir);
+    let tree = daemon.client().call::<TreeGet>(&Empty {}).unwrap();
+    assert_eq!(tree.sessions.len(), 1);
+    assert!(tree.sessions[0].workspaces.is_empty());
+}
+
+#[test]
+fn a_workspace_whose_directory_is_gone_is_skipped_on_restart() {
+    let daemon = Daemon::start("restoregone");
+    let work = daemon.work_dir();
+    std::fs::create_dir_all(Path::new(&work).join("temp")).unwrap();
+    daemon.workspace("stays");
+    daemon
+        .client()
+        .call::<WorkspaceCreate>(&WorkspaceCreateParams {
+            name: Some("goes".into()),
+            path: Some(format!("{work}/temp")),
+            ..Default::default()
+        })
+        .unwrap();
+    let dir = daemon.stop_keeping_dir(false);
+    std::fs::remove_dir_all(dir.join("work/temp")).unwrap();
+    // A damaged file must not stop the daemon either; here the file is fine
+    // and one of its two workspaces has lost its directory.
+    let daemon = Daemon::launch(dir);
+    let tree = daemon.client().call::<TreeGet>(&Empty {}).unwrap();
+    let names: Vec<&str> = tree.sessions[0].workspaces.iter().map(|w| w.name.as_str()).collect();
+    assert_eq!(names, vec!["stays"]);
+
+    let dir = daemon.stop_keeping_dir(false);
+    std::fs::write(dir.join("state/workspaces.json"), "{ not json").unwrap();
+    let daemon = Daemon::launch(dir);
+    assert!(daemon.client().call::<TreeGet>(&Empty {}).unwrap().sessions[0].workspaces.is_empty());
 }
 
 // ---------------------------------------------------------------------------
@@ -534,6 +687,7 @@ fn reports_over_the_socket_work_like_the_escape_sequence() {
             agent: None,
             message: message.map(str::to_string),
             ttl_ms,
+            reporter_pid: None,
         })
         .unwrap()
     };
@@ -1067,6 +1221,7 @@ fn hooks_from_a_mod_run_on_matching_events() {
             agent: None,
             message: message.map(str::to_string),
             ttl_ms: None,
+            reporter_pid: None,
         })
         .unwrap();
     }
@@ -1077,6 +1232,105 @@ fn hooks_from_a_mod_run_on_matching_events() {
     assert!(log.contains(&format!("shell:pane.state_changed:{pane}:blocked:ok to push?")), "{log}");
     assert!(log.contains(&format!("argv:{pane} stdin:{{\"type\":\"pane.state_changed\"")), "{log}");
     assert_eq!(log.matches("shell:").count(), 1, "the `when` filter held:\n{log}");
+}
+
+#[test]
+fn a_javascript_mod_runs_its_functions() {
+    if Command::new("node").arg("--version").output().is_err() {
+        eprintln!("skipped: JavaScript mods need node, which is not installed here");
+        return;
+    }
+    let daemon = Daemon::start("jsmod");
+    let log = daemon.dir.join("blocked.log");
+    // The same shape as a JSON mod, with functions where they help.
+    let module = format!(
+        r#"module.exports = {{
+  description: "Logs blocked panes and lists blocked agents",
+  hooks: [
+    {{ on: "pane.state_changed", when: {{ new: "blocked" }},
+      run: async (event, paddock) => {{
+        const pane = await paddock.call("pane.get", {{ pane: event.pane }});
+        require("fs").appendFileSync({log:?}, `${{pane.id}} ${{event.new.state}} ${{event.new.message}}\n`);
+      }} }},
+  ],
+  keybindings: {{
+    "prefix G": async function openGitLog(focus, paddock) {{
+      await paddock.call("pane.split", {{ pane: focus.pane, direction: "down", title: "from-js" }});
+    }},
+    "prefix v": "pane.split_right",
+  }},
+  sidebar: [
+    {{ title: "Waiting", command: async (focus, paddock) => {{
+        const tree = await paddock.call("pane.list", {{}});
+        const waiting = tree.panes.filter((p) => p.state.state === "blocked").map((p) => p.id);
+        return waiting.length ? waiting.join("\n") : "nobody in " + focus.workspace;
+      }} }},
+  ],
+  theme: {{ colors: {{ accent: "magenta" }} }},
+}};
+"#,
+        log = log.to_string_lossy()
+    );
+    std::fs::write(daemon.dir.join("config/mods/notify.js"), module).unwrap();
+    let mut c = daemon.client();
+    assert_eq!(c.call::<ServerReloadConfig>(&Empty {}).unwrap().warnings, Vec::<String>::new());
+    let (w, pane) = daemon.workspace("demo");
+
+    // What the rest of the app sees is plain data: every function has
+    // become a command that calls it.
+    let loaded = paddock_config::load(&daemon.dir.join("config"), None);
+    assert_eq!(loaded.warnings, Vec::<String>::new());
+    let m = loaded.mods.iter().find(|m| m.name.as_deref() == Some("notify")).expect("the mod is loaded");
+    assert_eq!(loaded.theme.colors.get("accent").map(String::as_str), Some("magenta"));
+    let fill = |line: &str| {
+        line.replace("${pane}", &pane)
+            .replace("${workspace}", &w.id)
+            .replace("${tab}", "")
+            .replace("${session}", "")
+            .replace("${cwd}", "")
+    };
+    let sh = |line: &str| {
+        Command::new("sh").arg("-c").arg(fill(line)).env("PADDOCK_SOCKET", &daemon.socket).output().expect("sh runs")
+    };
+
+    // The sidebar function: its return value is the section's text.
+    let section = sh(&m.sidebar[0].command);
+    assert_eq!(String::from_utf8_lossy(&section.stdout).trim(), format!("nobody in {}", w.id), "{section:?}");
+
+    // The hook function: called with the event, and able to call the daemon.
+    c.call::<PaneReportState>(&PaneReportStateParams {
+        pane: Some(pane.clone()),
+        state: AgentState::Blocked,
+        agent: None,
+        message: Some("ok to push?".into()),
+        ttl_ms: None,
+        reporter_pid: None,
+    })
+    .unwrap();
+    wait_until("the JavaScript hook to have run", 15_000, || {
+        std::fs::read_to_string(&log).is_ok_and(|t| !t.is_empty())
+    });
+    assert_eq!(std::fs::read_to_string(&log).unwrap(), format!("{pane} blocked ok to push?\n"));
+    assert_eq!(String::from_utf8_lossy(&sh(&m.sidebar[0].command).stdout).trim(), pane);
+
+    // The key function: gets what is focused, here the pane to split.
+    let paddock_config::Binding::Custom(binding) = &m.keybindings["prefix G"] else { panic!("a custom binding") };
+    assert_eq!(binding.description.as_deref(), Some("Open git log"));
+    let ran = sh(binding.run.as_deref().unwrap());
+    assert!(ran.status.success(), "{ran:?}");
+    let panes = c.call::<PaneList>(&PaneListParams::default()).unwrap().panes;
+    assert!(panes.iter().any(|p| p.title == "from-js"), "{panes:?}");
+    assert_eq!(m.keybindings["prefix v"], paddock_config::Binding::Action("pane.split_right".into()));
+
+    // A broken script is reported and skipped; the rest keeps working.
+    std::fs::write(
+        daemon.dir.join("config/mods/broken.js"),
+        "module.exports = { hooks: [ { on: 'pane.created', run: 5 } ], nonsense: () => 1 };",
+    )
+    .unwrap();
+    let warnings = c.call::<ServerReloadConfig>(&Empty {}).unwrap().warnings;
+    assert_eq!(warnings.len(), 1, "{warnings:?}");
+    assert!(warnings[0].contains("broken.js") && warnings[0].contains("nonsense"), "{warnings:?}");
 }
 
 #[test]

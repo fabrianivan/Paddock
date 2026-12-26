@@ -1421,6 +1421,15 @@
               "null"
             ]
           },
+          "reporter_pid": {
+            "description": "Process id of the program making the call, when it runs inside the\npane. A report holds for as long as the program in the pane's\nforeground stays the same. A reporter that is itself that program\n(`agent-ctl status set` typed at a prompt) is about to exit, so the\ndaemon then ties the report to whatever has the foreground next.",
+            "format": "uint32",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
           "state": {
             "$ref": "#/components/schemas/AgentState"
           },
@@ -2164,6 +2173,11 @@
           "force": {
             "default": false,
             "description": "Required when panes are still running, because stopping the daemon\nends every process it owns.",
+            "type": "boolean"
+          },
+          "forget": {
+            "default": false,
+            "description": "Also forget the saved workspaces, so the next start is empty.\nWithout it the daemon reopens them when it starts again.",
             "type": "boolean"
           }
         },
@@ -3061,6 +3075,16 @@
           "schema": {
             "default": false,
             "description": "Required when panes are still running, because stopping the daemon\nends every process it owns.",
+            "type": "boolean"
+          }
+        },
+        {
+          "description": "Also forget the saved workspaces, so the next start is empty.\nWithout it the daemon reopens them when it starts again.",
+          "name": "forget",
+          "required": false,
+          "schema": {
+            "default": false,
+            "description": "Also forget the saved workspaces, so the next start is empty.\nWithout it the daemon reopens them when it starts again.",
             "type": "boolean"
           }
         }
@@ -4628,6 +4652,20 @@
           "schema": {
             "type": [
               "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "description": "Process id of the program making the call, when it runs inside the\npane. A report holds for as long as the program in the pane's\nforeground stays the same. A reporter that is itself that program\n(`agent-ctl status set` typed at a prompt) is about to exit, so the\ndaemon then ties the report to whatever has the foreground next.",
+          "name": "reporter_pid",
+          "required": false,
+          "schema": {
+            "description": "Process id of the program making the call, when it runs inside the\npane. A report holds for as long as the program in the pane's\nforeground stays the same. A reporter that is itself that program\n(`agent-ctl status set` typed at a prompt) is about to exit, so the\ndaemon then ties the report to whatever has the foreground next.",
+            "format": "uint32",
+            "minimum": 0,
+            "type": [
+              "integer",
               "null"
             ]
           }

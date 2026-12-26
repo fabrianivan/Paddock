@@ -16,7 +16,7 @@ Everything is written in Rust. The UI uses Ratatui.
 
 ```sh
 cargo build --release          # needs Rust 1.80 or newer
-cargo test --workspace         # 67 tests; the end-to-end ones start real daemons and terminals
+cargo test --workspace         # 78 tests; the end-to-end ones start real daemons and terminals
 ```
 
 The three binaries land in `target/release/`. Keep them in one directory: `agent-ctl` and `paddock` start `core-server` from the directory they are in when no daemon is running.
@@ -36,6 +36,7 @@ Inside the UI the prefix key is `ctrl+b` (as in tmux). The most useful keys:
 | `ctrl+b c`, `n`, `p`, `1`…`9` | New tab, next, previous, go to tab |
 | `ctrl+b W` | New workspace (asks for a directory) |
 | `ctrl+b g` | New git worktree of this workspace (asks for a branch) |
+| `ctrl+b A` | Start an agent in a new pane (asks for `kind` or `kind name`) |
 | `ctrl+b a` | Jump to the next pane that is blocked or done |
 | `ctrl+b w` | Move to the sidebar (enter opens, esc leaves) |
 | `ctrl+b [` | Scroll back (`q` leaves) |
@@ -44,6 +45,15 @@ Inside the UI the prefix key is `ctrl+b` (as in tmux). The most useful keys:
 | `ctrl+b ?` | All key bindings |
 
 Run `paddock` again to reattach. `agent-ctl server stop --force` ends the daemon and every pane.
+
+## What survives what
+
+| Event | What happens |
+| --- | --- |
+| The UI is closed, crashes or its terminal goes away | Nothing. Every process keeps running in the daemon; `paddock` shows the same screens again. |
+| The daemon stops, crashes, or the machine reboots | The processes end with it. At the next start the daemon reopens the sessions, workspaces, tabs, splits, pane titles and directories, with fresh shells. |
+
+The arrangement is kept in `~/.local/state/paddock/workspaces.json`, written a moment after every change. By default nothing is run by itself at a restart; `"restore": { "agents": true, "commands": true }` in `config.json` also starts named agents and command panes again. `agent-ctl server stop --force --forget` stops without keeping anything.
 
 ## The hierarchy
 
@@ -82,7 +92,7 @@ The daemon works the state out from three sources, most trusted first:
 2. **Screen rules**: regular expressions for each agent kind, matched against the bottom lines of its screen. Built-in kinds: Claude Code, Codex, OpenCode, Aider, Gemini CLI, Cursor, Copilot CLI, Amp, Goose, Qwen. They live in plain JSON and can be changed or extended.
 3. **Process and activity**: which program is in the foreground of the pane's terminal, and whether it printed something recently.
 
-Which agent runs in a pane is detected from the foreground process group, so starting `claude` by hand in a shell pane is recognised without any setup. `agent-ctl agent explain <pane>` shows exactly why a pane is in its state.
+Which agent runs in a pane is detected from the foreground process group, so starting `claude` by hand in a shell pane is recognised without any setup. On Linux this reads `/proc`; on macOS and the BSDs it asks `ps`. `agent-ctl agent explain <pane>` shows exactly why a pane is in its state.
 
 ## Orchestration from inside a pane
 
@@ -115,31 +125,52 @@ printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"tree.get","params":{}}' \
 
 ## Configuration
 
-All settings are plain JSON in `~/.config/paddock/`: `config.json`, `keybindings.json`, `theme.json`, `agents.json`, `layouts/*.json` and `mods/*.json`. The daemon also writes an `AGENTS.md` there, and a JSON Schema for each file, so that a coding agent running inside paddock can change the app itself when asked ("make the borders rounded", "add a key that opens lazygit", "show git status in the sidebar").
+All settings are plain text in `~/.config/paddock/`: `config.json`, `keybindings.json`, `theme.json`, `agents.json`, `layouts/*.json`, and mods as `mods/*.json` or `mods/*.js`. The daemon also writes an `AGENTS.md` there, and a JSON Schema for each file, so that a coding agent running inside paddock can change the app itself when asked ("make the borders rounded", "add a key that opens lazygit", "show git status in the sidebar").
 
 Edits apply to the running UI within about a second. A file that does not parse is reported and ignored, and the previous settings stay in force.
 
-Mods are JSON too: hooks that run a command on an event, extra key bindings, sidebar sections fed by a command, theme tweaks. A hook can run any program, a Node script included; there is no embedded JavaScript engine.
+Mods bundle changes that belong together: hooks that run on an event, extra key bindings, sidebar sections, theme tweaks. A mod is a JSON file or a JavaScript file in `mods/`. In a `.js` mod, hooks, key bindings and sidebar sections can be functions that call the daemon:
+
+```js
+// ~/.config/paddock/mods/waiting.js
+module.exports = {
+  sidebar: [{
+    title: "Waiting",
+    command: async (focus, paddock) => {
+      const { agents } = await paddock.call("agent.list", {});
+      return agents.filter((a) => a.state.state === "blocked").map((a) => a.name).join("\n") || "nobody";
+    },
+  }],
+  keybindings: {
+    "prefix G": async function openGitLog(focus, paddock) {
+      await paddock.call("pane.split", { pane: focus.pane, direction: "down", command: ["git", "log", "--oneline"] });
+    },
+  },
+};
+```
+
+JavaScript mods run on Node.js, which must be on `PATH`; paddock itself embeds no JavaScript engine, and JSON mods need nothing.
 
 ## What has been verified, and what has not
 
 Run and seen working on Linux (x86-64):
 
-- The build and all 67 tests, including 22 end-to-end tests against a real daemon with real terminals: processes surviving a client disconnect and a reattach, the status protocol, screen rules, process detection, prompt and wait, worktrees, layouts, hooks, config reloads.
+- The build and all 78 tests, including 25 end-to-end tests against a real daemon with real terminals: processes surviving a client disconnect and a reattach, workspaces coming back after the daemon restarts, the status protocol, screen rules, process detection, prompt and wait, worktrees, layouts, hooks, JavaScript mods, config reloads.
+- The same end-to-end tests with the daemon forced onto the `ps`-based process inspection that macOS uses (`PADDOCK_PROCINFO=ps`).
 - `agent-ctl` against the daemon, including the orchestration flow above run from inside a pane.
-- The UI in a real terminal (under tmux): sidebar badges, splits, tabs, detach and reattach, scrollback, prompts, a new worktree, live config edits.
+- The UI in a real terminal (under tmux): sidebar badges, splits, tabs, detach and reattach, scrollback, prompts, a new worktree, live config edits, mouse clicks and wheel, full-screen programs (vim, top, less), colours and wide characters, a 300,000-line flood of output, and resizing down to 30 columns.
+- The real Claude Code binary (2.1) started in a pane is recognised as `claude` from its process. It was signed out, so its working and permission screens were not seen.
 
 Written but not run:
 
+- **macOS itself.** Nothing was compiled or run on a Mac. The macOS code path (process inspection through `ps`, working directories through `lsof`) passes the test suite on Linux, and its `ps` invocation was written against the BSD `ps` rules, but a first build on macOS may still turn up something.
 - **Windows.** The named-pipe transport and the detached start are written, but nothing was compiled for Windows. Detecting the foreground process is not implemented there, so on Windows only reports and screen rules would set a state.
-- **macOS and the BSDs.** Process inspection falls back to `ps` there. That path has not been run.
-- **The real agent CLIs.** The screen rules for Claude Code, Codex and the others were written from how those tools look, and tested only against a stand-in agent. Expect to adjust `agents.json`; `agent-ctl agent explain` helps.
-- **The mouse** in the UI (click to focus, wheel to scroll) has unit tests for its encoding but was not tried in a terminal.
+- **The agent CLIs in a signed-in session.** The screen rules for Claude Code, Codex and the others were written from how those tools look, and tested only against a stand-in agent. Expect to adjust `agents.json`; `agent-ctl agent explain` shows what a pane's rules saw.
 
 Not built yet:
 
-- Restoring workspaces and layouts after the *daemon itself* restarts. Panes survive the UI, not a reboot. `agent-ctl layout save` and `layout apply` cover the manual version.
 - Ready-made hook integrations for each agent CLI ([docs/status-protocol.md](docs/status-protocol.md) has a sketch for Claude Code).
+- Bringing a pane's old scrollback back after a daemon restart.
 - A tightened security descriptor on the Windows pipe.
 
 ## Layout of the repository
@@ -148,7 +179,7 @@ Not built yet:
 crates/paddock-proto    the wire schema: methods, events, model, OSC 7501
 crates/paddock-config   config files, defaults, validation, AGENTS.md generator
 crates/paddock-client   socket transport, typed client, daemon autostart
-crates/core-server      the daemon: PTYs, detection engine, git, hooks, handlers
+crates/core-server      the daemon: PTYs, detection engine, saved workspaces, git, hooks
 crates/agent-ctl        the CLI
 crates/paddock-tui      the UI (binary: paddock)
 schema/                 generated API reference

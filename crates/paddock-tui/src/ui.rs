@@ -19,8 +19,10 @@ pub fn layout(app: &mut App, area: Rect) {
         regions.status = Some(Rect::new(area.x, area.bottom() - 1, area.width, 1));
         body.height -= 1;
     }
-    let width = app.cfg.config.ui.sidebar.width.clamp(12, 80);
-    if app.sidebar_visible && body.width > width + 24 {
+    // The sidebar never takes more than a third of a narrow terminal, and
+    // steps aside entirely when even that would be too thin to read.
+    let width = app.cfg.config.ui.sidebar.width.clamp(12, 80).min(body.width / 3);
+    if app.sidebar_visible && width >= 16 {
         regions.sidebar = Some(Rect::new(body.x, body.y, width, body.height));
         body.x += width;
         body.width -= width;
@@ -434,8 +436,10 @@ fn draw_overlay(app: &App, frame: &mut Frame, area: Rect) {
         }
         Mode::Help { scroll } => {
             let lines = app.help_lines();
-            let key_width = lines.iter().map(|(k, _)| k.chars().count()).max().unwrap_or(8) + 2;
-            let rect = centered(area, 78, area.height.saturating_sub(4));
+            let key_width =
+                lines.iter().filter(|(_, what)| !what.is_empty()).map(|(k, _)| k.chars().count()).max().unwrap_or(8)
+                    + 2;
+            let rect = centered(area, 86, area.height.saturating_sub(4));
             frame.render_widget(Clear, rect);
             let block = Block::bordered()
                 .border_type(p.border)
@@ -453,7 +457,15 @@ fn draw_overlay(app: &App, frame: &mut Frame, area: Rect) {
             let text: Vec<Line> = lines
                 .into_iter()
                 .map(|(keys, what)| {
-                    Line::from(vec![Span::styled(format!(" {keys:<key_width$}"), p.fg("accent")), Span::raw(what)])
+                    if what.is_empty() {
+                        // A group heading, or the blank line before one.
+                        Line::from(Span::styled(format!(" {keys}"), p.fg("dim").add_modifier(Modifier::BOLD)))
+                    } else {
+                        Line::from(vec![
+                            Span::styled(format!("   {keys:<key_width$}"), p.fg("accent")),
+                            Span::raw(what),
+                        ])
+                    }
                 })
                 .collect();
             let max_scroll = (text.len() as u16).saturating_sub(inner.height);

@@ -71,6 +71,10 @@ pub struct ShutdownParams {
     /// ends every process it owns.
     #[serde(default)]
     pub force: bool,
+    /// Also forget the saved workspaces, so the next start is empty.
+    /// Without it the daemon reopens them when it starts again.
+    #[serde(default)]
+    pub forget: bool,
 }
 
 // ---------------------------------------------------------------------------
@@ -528,6 +532,13 @@ pub struct PaneReportStateParams {
     /// Forget the report after this long and fall back to detection.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ttl_ms: Option<u64>,
+    /// Process id of the program making the call, when it runs inside the
+    /// pane. A report holds for as long as the program in the pane's
+    /// foreground stays the same. A reporter that is itself that program
+    /// (`agent-ctl status set` typed at a prompt) is about to exit, so the
+    /// daemon then ties the report to whatever has the foreground next.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reporter_pid: Option<u32>,
 }
 
 #[derive(Serialize, Deserialize, JsonSchema, Debug, Clone, Default)]

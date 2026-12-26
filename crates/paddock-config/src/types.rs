@@ -24,6 +24,7 @@ pub struct Config {
     /// Rows of scrollback kept per pane.
     pub scrollback_lines: u32,
     pub worktrees: WorktreesConfig,
+    pub restore: RestoreConfig,
     pub detection: DetectionConfig,
     pub ui: UiConfig,
 }
@@ -35,9 +36,30 @@ impl Default for Config {
             shell: None,
             scrollback_lines: 5000,
             worktrees: WorktreesConfig::default(),
+            restore: RestoreConfig::default(),
             detection: DetectionConfig::default(),
             ui: UiConfig::default(),
         }
+    }
+}
+
+/// What comes back when the daemon starts again after a stop, a crash or a
+/// reboot. The processes themselves cannot survive that; the arrangement can.
+#[derive(Serialize, Deserialize, JsonSchema, Debug, Clone, PartialEq)]
+#[serde(deny_unknown_fields, default)]
+pub struct RestoreConfig {
+    /// Remember sessions, workspaces, tabs and pane layouts, and reopen them
+    /// with fresh shells in the same directories.
+    pub enabled: bool,
+    /// Also start named agents again in their panes (a new conversation).
+    pub agents: bool,
+    /// Also run the commands of command panes again.
+    pub commands: bool,
+}
+
+impl Default for RestoreConfig {
+    fn default() -> Self {
+        RestoreConfig { enabled: true, agents: false, commands: false }
     }
 }
 
@@ -229,14 +251,14 @@ pub const ACTIONS: &[(&str, &str)] = &[
     ("tab.select", "Go to tab number `args.index` (1-based)"),
     ("tab.rename", "Rename the current tab"),
     ("tab.close", "Close the current tab (asks first)"),
-    ("workspace.new", "New workspace: asks for a directory"),
+    ("workspace.new", "New workspace (asks for a directory)"),
     ("workspace.next", "Next workspace"),
     ("workspace.prev", "Previous workspace"),
     ("workspace.rename", "Rename the current workspace"),
     ("workspace.close", "Close the current workspace (asks first)"),
-    ("worktree.new", "New git worktree of the current workspace: asks for a branch"),
-    ("session.new", "New session: asks for a name"),
-    ("agent.start", "Start an agent in a new pane: asks for `kind` or `kind name`"),
+    ("worktree.new", "New git worktree of this workspace (asks for a branch)"),
+    ("session.new", "New session (asks for a name)"),
+    ("agent.start", "Start an agent in a new pane (asks for `kind` or `kind name`)"),
     ("attention.next", "Jump to the next pane that is blocked or done"),
     ("sidebar.toggle", "Show or hide the sidebar"),
     ("sidebar.focus", "Move the keyboard to the sidebar (enter to open, esc to leave)"),

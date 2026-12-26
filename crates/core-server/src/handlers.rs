@@ -13,7 +13,7 @@ use crate::shared::Shared;
 use paddock_proto::osc::StatusReport;
 use paddock_proto::*;
 use serde_json::Value;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::Ordering;
 use std::sync::Arc;
@@ -287,6 +287,9 @@ fn shutdown(shared: &Arc<Shared>, params: ShutdownParams) -> Res<Empty> {
             "{alive} pane(s) are still running and would be ended; pass force to stop anyway"
         )));
     }
+    if params.forget {
+        shared.forget_on_stop.store(true, Ordering::Relaxed);
+    }
     let shared = shared.clone();
     std::thread::spawn(move || {
         // Let the response reach the caller first.
@@ -457,7 +460,7 @@ fn resolve_dir(text: &str) -> Res<PathBuf> {
 
 /// Where a new pane next to `pane` should start: the directory its program
 /// is in right now if that can be read, else where the pane was started.
-fn live_cwd(pane: &Pane) -> PathBuf {
+pub fn live_cwd(pane: &Pane) -> PathBuf {
     let (pid, cwd) = {
         let meta = pane.meta.lock().unwrap();
         (meta.pid, meta.cwd.clone())
@@ -658,9 +661,10 @@ fn pane_wait_output(shared: &Arc<Shared>, p: PaneWaitOutputParams) -> Res<WaitOu
 
 fn pane_report_state(shared: &Arc<Shared>, p: PaneReportStateParams) -> Res<StateInfo> {
     let pane = shared.core.lock().unwrap().pane(p.pane.as_deref())?;
-    pane.detect.lock().unwrap().apply_report(
+    pane.detect.lock().unwrap().apply_report_from(
         StatusReport::Set { state: p.state, agent: p.agent, message: p.message, ttl_ms: p.ttl_ms },
         StateSource::Report,
+        p.reporter_pid,
     );
     detect::tick(shared);
     let state = pane.detect.lock().unwrap().state.clone();
@@ -906,20 +910,26 @@ fn tab_close(shared: &Arc<Shared>, p: TabRef) -> Res<CloseResult> {
     Ok(CloseResult { closed_panes: close_panes(shared, &panes) })
 }
 
-struct NewWorkspace {
-    session: Option<String>,
-    name: Option<String>,
-    path: PathBuf,
-    worktree: Option<WorktreeInfo>,
-    layout: Option<String>,
-    focus: bool,
+pub struct NewWorkspace {
+    pub session: Option<String>,
+    pub name: Option<String>,
+    pub path: PathBuf,
+    pub worktree: Option<WorktreeInfo>,
+    /// Name of a saved layout to open.
+    pub layout: Option<String>,
+    /// A layout given directly; wins over `layout`.
+    pub spec: Option<LayoutSpec>,
+    pub focus: bool,
 }
 
-fn open_workspace(shared: &Arc<Shared>, new: NewWorkspace) -> Res<WorkspaceInfo> {
+pub fn open_workspace(shared: &Arc<Shared>, new: NewWorkspace) -> Res<WorkspaceInfo> {
     let cfg = shared.config();
-    let spec = match &new.layout {
-        Some(name) => cfg.loaded.layouts.get(name).cloned().ok_or_else(|| RpcError::not_found("layout", name))?,
-        None => single_tab(Some("main"), None, None, BTreeMap::new()),
+    let spec = match (&new.spec, &new.layout) {
+        (Some(spec), _) => spec.clone(),
+        (None, Some(name)) => {
+            cfg.loaded.layouts.get(name).cloned().ok_or_else(|| RpcError::not_found("layout", name))?
+        }
+        (None, None) => single_tab(Some("main"), None, None, BTreeMap::new()),
     };
     if spec.tabs.is_empty() {
         return Err(RpcError::invalid_params("the layout has no tabs"));
@@ -1015,7 +1025,7 @@ fn workspace_create(shared: &Arc<Shared>, p: WorkspaceCreateParams) -> Res<Works
     };
     open_workspace(
         shared,
-        NewWorkspace { session: p.session, name: p.name, path, worktree, layout: p.layout, focus: p.focus },
+        NewWorkspace { session: p.session, name: p.name, path, worktree, layout: p.layout, spec: None, focus: p.focus },
     )
 }
 
@@ -1078,6 +1088,7 @@ fn worktree_create(shared: &Arc<Shared>, p: WorktreeCreateParams) -> Res<Worktre
                 path: PathBuf::from(&worktree.path),
                 worktree: Some(worktree.clone()),
                 layout: p.layout,
+                spec: None,
                 focus: p.focus,
             },
         )?)
@@ -1139,7 +1150,17 @@ fn worktree_remove(shared: &Arc<Shared>, p: WorktreeRemoveParams) -> Res<Worktre
     Ok(WorktreeRemoveResult { path: path.to_string_lossy().into_owned(), closed_panes: closed })
 }
 
-fn export_node(core: &Core, layout: &Layout, root: &Path) -> PaneSpec {
+/// How `export_node` writes directories.
+pub struct ExportCwd<'a> {
+    /// Where each pane's program is right now, by pane id. A pane that is
+    /// missing here is exported with the directory it was started in.
+    pub live: Option<&'a HashMap<String, PathBuf>>,
+    /// Keep a directory outside the workspace, as an absolute path. A layout
+    /// file meant for reuse leaves such a directory out instead.
+    pub keep_outside: bool,
+}
+
+fn export_node(core: &Core, layout: &Layout, root: &Path, dirs: &ExportCwd) -> PaneSpec {
     match layout {
         Layout::Pane { pane } => {
             let Some(pane) = core.panes.get(pane) else {
@@ -1150,11 +1171,13 @@ fn export_node(core: &Core, layout: &Layout, root: &Path) -> PaneSpec {
                 d.declared_kind.clone().map(|kind| AgentSpec { kind, name: d.name.clone(), args: Vec::new() })
             };
             let meta = pane.meta.lock().unwrap();
-            let cwd = Path::new(&meta.cwd)
-                .strip_prefix(root)
-                .ok()
-                .filter(|rel| !rel.as_os_str().is_empty())
-                .map(|rel| rel.to_string_lossy().into_owned());
+            let dir = dirs.live.and_then(|m| m.get(&pane.id)).cloned().unwrap_or_else(|| PathBuf::from(&meta.cwd));
+            let cwd = match dir.strip_prefix(root) {
+                Ok(rel) if rel.as_os_str().is_empty() => None,
+                Ok(rel) => Some(rel.to_string_lossy().into_owned()),
+                Err(_) if dirs.keep_outside => Some(dir.to_string_lossy().into_owned()),
+                Err(_) => None,
+            };
             PaneSpec::Pane {
                 command: (!meta.is_shell).then(|| meta.command.clone()),
                 cwd,
@@ -1166,24 +1189,29 @@ fn export_node(core: &Core, layout: &Layout, root: &Path) -> PaneSpec {
         Layout::Split { direction, ratio, first, second } => PaneSpec::Split {
             direction: *direction,
             ratio: Some((*ratio * 100.0).round() / 100.0),
-            first: Box::new(export_node(core, first, root)),
-            second: Box::new(export_node(core, second, root)),
+            first: Box::new(export_node(core, first, root, dirs)),
+            second: Box::new(export_node(core, second, root, dirs)),
         },
     }
 }
 
-fn layout_export(shared: &Arc<Shared>, workspace: &str) -> Res<LayoutSpec> {
-    let core = shared.core.lock().unwrap();
-    let (si, wi) = core.workspace_pos(Some(workspace))?;
+/// The tabs and pane arrangement of one workspace as a layout.
+pub fn export_workspace(core: &Core, si: usize, wi: usize, dirs: &ExportCwd) -> LayoutSpec {
     let w = &core.sessions[si].workspaces[wi];
     let tabs = w
         .tabs
         .iter()
         .filter_map(|t| {
-            t.layout.as_ref().map(|l| TabSpec { name: t.name.clone(), root: export_node(&core, l, &w.path) })
+            t.layout.as_ref().map(|l| TabSpec { name: t.name.clone(), root: export_node(core, l, &w.path, dirs) })
         })
         .collect();
-    Ok(LayoutSpec { description: Some(format!("Saved from workspace {}", w.name)), tabs })
+    LayoutSpec { description: Some(format!("Saved from workspace {}", w.name)), tabs }
+}
+
+fn layout_export(shared: &Arc<Shared>, workspace: &str) -> Res<LayoutSpec> {
+    let core = shared.core.lock().unwrap();
+    let (si, wi) = core.workspace_pos(Some(workspace))?;
+    Ok(export_workspace(&core, si, wi, &ExportCwd { live: None, keep_outside: false }))
 }
 
 fn layout_save(shared: &Arc<Shared>, p: LayoutSaveParams) -> Res<LayoutSaveResult> {
@@ -1400,12 +1428,31 @@ fn agent_start(shared: &Arc<Shared>, p: AgentStartParams) -> Res<AgentEntry> {
             running: false,
         });
     }
+    wait_for_shell(shared, &pane);
     let mut bytes = line.into_bytes();
     bytes.push(b'\r');
     pane.write(shared, &bytes)?;
     shared.touch("agent.started");
     shared.kick();
     agent_entry(shared, &p.name)
+}
+
+/// A shell that has only just started echoes what is typed at it and then
+/// prints its prompt and the line again, so the command shows twice. Wait
+/// until it has printed something and gone quiet, but never long: a shell
+/// without a prompt must not hold the caller up.
+fn wait_for_shell(shared: &Shared, pane: &Pane) {
+    let deadline = Instant::now() + Duration::from_millis(2500);
+    while pane.last_output.load(Ordering::Relaxed) == 0 && Instant::now() < deadline {
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    loop {
+        let last = pane.last_output.load(Ordering::Relaxed);
+        if last == 0 || shared.uptime_ms().saturating_sub(last) >= 150 || Instant::now() >= deadline {
+            return;
+        }
+        std::thread::sleep(Duration::from_millis(20));
+    }
 }
 
 fn agent_rename(shared: &Arc<Shared>, p: AgentRenameParams) -> Res<AgentEntry> {

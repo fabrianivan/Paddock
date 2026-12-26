@@ -73,10 +73,14 @@ pub fn spawn_detached(socket: &str) -> io::Result<()> {
         command.env_remove(var);
     }
     detach(&mut command);
-    command
-        .spawn()
-        .map(|_| ())
-        .map_err(|e| io::Error::new(e.kind(), format!("cannot start {}: {e}", daemon_binary().display())))
+    command.spawn().map(|_| ()).map_err(|e| {
+        let hint = if e.kind() == io::ErrorKind::NotFound {
+            ". The daemon binary must sit next to this program or be on PATH; `cargo build --release` builds all three"
+        } else {
+            ""
+        };
+        io::Error::new(e.kind(), format!("cannot start {}: {e}{hint}", daemon_binary().display()))
+    })
 }
 
 #[cfg(unix)]

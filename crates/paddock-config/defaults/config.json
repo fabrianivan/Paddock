@@ -5,6 +5,11 @@
   "worktrees": {
     "directory": "~/.paddock/worktrees"
   },
+  "restore": {
+    "enabled": true,
+    "agents": false,
+    "commands": false
+  },
   "detection": {
     "poll_ms": 200,
     "process_poll_ms": 750,

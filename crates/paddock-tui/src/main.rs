@@ -62,6 +62,9 @@ fn main() -> ExitCode {
 
 fn start(args: Args) -> Result<Option<String>, Box<dyn std::error::Error>> {
     let socket = args.socket.unwrap_or_else(paddock_config::socket_path);
+    // Commands the UI runs for key bindings and sidebar sections find the
+    // daemon through this, whichever way the socket was chosen.
+    std::env::set_var(paddock_proto::env::SOCKET, &socket);
     let mut client = daemon::connect_or_start(&socket)?;
     open_workspace(&mut client, args.dir.as_deref())?;
 

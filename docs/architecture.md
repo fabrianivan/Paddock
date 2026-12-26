@@ -64,7 +64,7 @@ For each pane the engine gathers evidence and takes the first that applies:
 
 That gives *working*, *blocked* or *at rest*. At rest becomes `done` if work just finished and nobody has seen it, and `idle` once the pane was shown in a UI or typed into. A short debounce keeps a brief pause in an agent's output from flashing as `done`.
 
-Which agent is running is read from the foreground process group of the pane's terminal: the names and command lines in that group are matched against `detect` in `agents.json`. On Linux this reads `/proc`.
+Which agent is running is read from the foreground process group of the pane's terminal: the names and command lines in that group are matched against `detect` in `agents.json`. On Linux this reads `/proc`. On macOS and the BSDs it runs `ps -A -ww -o pid= -o pgid= -o args=` (one `-o` per column, because BSD `ps` reads everything after the first `=` of a list as a header). `PADDOCK_PROCINFO=ps` forces that path on Linux, which is how the test suite covers it.
 
 Every change is an event (`pane.state_changed`), and tabs, workspaces and sessions carry a rollup: blocked, then done, then working, then idle.
 
@@ -73,6 +73,12 @@ Every change is an event (`pane.state_changed`), and tabs, workspaces and sessio
 ### Prompting an agent
 
 `agent.prompt` refuses to type into an agent that is blocked on a question unless forced, pastes the text (bracketed paste when the program asked for it), presses the submit key after a short delay, and, with `wait`, blocks until the agent has started working and come to rest or to a question again. A grace period covers the moment between sending the prompt and the agent showing signs of work.
+
+### Saved workspaces
+
+The daemon keeps its processes only as long as it lives. What it can carry across a restart is the arrangement, and it does: `persist.rs` writes `<state dir>/workspaces.json` about half a second after any change to the tree (and every 30 seconds, to pick up shells that changed directory), replacing the file in one step. It holds, per session and workspace, the path and the tabs as a layout: splits, ratios, pane titles, directories, commands and agent names.
+
+At start the daemon reads the file before it accepts its first client and reopens each workspace whose directory still exists, with fresh shells. Whether agents and commands are started again is a setting (`restore` in `config.json`), off by default so that a reboot never runs anything unasked. A stop saves first and then closes the panes, so the panes closing during a stop are not recorded as the user closing them. A file that cannot be read is ignored with a line in the log.
 
 ### Worktrees
 
@@ -86,7 +92,9 @@ Key handling is a table built from `keybindings.json` and the mods: a sequence m
 
 ## Configuration and self-modification
 
-`~/.config/paddock/` is the whole of the app's customisable behaviour, in JSON, with a JSON Schema per file and a generated `AGENTS.md` explaining it to a coding agent. Unknown keys are errors. A file that fails validation is skipped and the last good value is kept, so an agent's bad edit degrades to a warning. `agent-ctl config check` gives the agent a way to test its edit before applying it.
+`~/.config/paddock/` is the whole of the app's customisable behaviour, in JSON, with a JSON Schema per file and a generated `AGENTS.md` explaining it to a coding agent.
+
+A mod may also be a JavaScript file. paddock does not embed a JavaScript engine. The config loader runs Node on a small generated script (`.runtime/mod.mjs`) that imports the mod and prints it as JSON, with every function replaced by a command line that calls the same script again for that one function. From there on a JavaScript mod is indistinguishable from a JSON mod: the daemon runs hook commands, the UI runs key and sidebar commands, and neither knows about JavaScript. A function reaches the daemon through `paddock.call`, a JSON-RPC client of a few lines inside that script. Unknown keys are errors. A file that fails validation is skipped and the last good value is kept, so an agent's bad edit degrades to a warning. `agent-ctl config check` gives the agent a way to test its edit before applying it.
 
 ## Security
 
@@ -96,7 +104,7 @@ Hooks, key bindings with `run`, and sidebar commands execute what the config fil
 
 ## Open items
 
-- Persisting the tree so that workspaces come back after the daemon restarts.
+- macOS: build and run it there. The macOS code path is covered on Linux only.
 - Windows: compile and test; foreground-process inspection; pipe permissions.
-- macOS: run the `ps`-based process inspection.
-- Check the built-in screen rules against the real agent CLIs.
+- Check the built-in screen rules against signed-in agent CLIs.
+- Restore a pane's scrollback after a daemon restart.

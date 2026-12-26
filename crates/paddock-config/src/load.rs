@@ -16,6 +16,10 @@ pub const BUILTIN_AGENTS: &str = include_str!("../defaults/agents.builtin.json")
 pub const USER_AGENTS: &str = include_str!("../defaults/agents.user.json");
 pub const DEFAULT_LAYOUT: &str = include_str!("../defaults/layout-agents.json");
 pub const EXAMPLE_MOD: &str = include_str!("../defaults/mod-example.json");
+/// A sample JavaScript mod, shown in `AGENTS.md`.
+pub const EXAMPLE_JS_MOD: &str = include_str!("../defaults/mod-example.js");
+/// The Node script that loads and runs JavaScript mods.
+pub const MOD_RUNTIME: &str = include_str!("../defaults/mod-runtime.mjs");
 
 /// A layout file is a [`LayoutSpec`] that may also carry `$schema`.
 #[derive(serde::Deserialize)]
@@ -98,6 +102,115 @@ fn json_files(dir: &Path) -> Vec<PathBuf> {
     files
 }
 
+const SCRIPT_EXTENSIONS: [&str; 3] = ["js", "mjs", "cjs"];
+
+fn is_script(path: &Path) -> bool {
+    path.extension().and_then(|e| e.to_str()).is_some_and(|e| SCRIPT_EXTENSIONS.contains(&e))
+}
+
+/// Every mod file, JSON or JavaScript, sorted by name. Later files win where
+/// two mods set the same thing.
+pub fn mod_files(dir: &Path) -> Vec<PathBuf> {
+    let mut files: Vec<PathBuf> = std::fs::read_dir(dir)
+        .into_iter()
+        .flatten()
+        .flatten()
+        .map(|e| e.path())
+        .filter(|p| p.is_file() && (is_script(p) || p.extension().is_some_and(|e| e == "json")))
+        .collect();
+    files.sort();
+    files
+}
+
+/// Where the script that runs JavaScript mods lives inside `dir`.
+pub fn mod_runtime_path(dir: &Path) -> PathBuf {
+    dir.join(".runtime").join("mod.mjs")
+}
+
+/// Writes that script if it is missing or out of date.
+fn ensure_mod_runtime(dir: &Path) -> io::Result<PathBuf> {
+    let path = mod_runtime_path(dir);
+    if std::fs::read_to_string(&path).map(|old| old != MOD_RUNTIME).unwrap_or(true) {
+        std::fs::create_dir_all(dir.join(".runtime"))?;
+        std::fs::write(&path, MOD_RUNTIME)?;
+    }
+    Ok(path)
+}
+
+/// The Node.js program: `$PADDOCK_NODE`, else `node` from PATH.
+fn node_program() -> String {
+    std::env::var("PADDOCK_NODE").ok().filter(|v| !v.is_empty()).unwrap_or_else(|| "node".into())
+}
+
+/// Runs a command and collects its output, giving up after `limit`.
+fn output_with_timeout(
+    mut command: std::process::Command,
+    limit: std::time::Duration,
+) -> io::Result<std::process::Output> {
+    use std::process::Stdio;
+    let mut child = command.stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn()?;
+    let started = std::time::Instant::now();
+    loop {
+        if child.try_wait()?.is_some() {
+            return child.wait_with_output();
+        }
+        if started.elapsed() >= limit {
+            let _ = child.kill();
+            let _ = child.wait();
+            return Err(io::Error::new(io::ErrorKind::TimedOut, format!("no answer after {} s", limit.as_secs())));
+        }
+        std::thread::sleep(std::time::Duration::from_millis(5));
+    }
+}
+
+/// A JavaScript mod exports the same object a JSON mod holds, except that
+/// hooks, key bindings and sidebar sections may be functions. Node evaluates
+/// the file and hands back plain data in which each function has become a
+/// command that calls it, so nothing else needs to know about JavaScript.
+fn read_script_mod(dir: &Path, path: &Path, warnings: &mut Vec<String>) -> Option<ModFile> {
+    read_script_mod_with(&node_program(), dir, path, warnings)
+}
+
+fn read_script_mod_with(node: &str, dir: &Path, path: &Path, warnings: &mut Vec<String>) -> Option<ModFile> {
+    let runtime = match ensure_mod_runtime(dir) {
+        Ok(runtime) => runtime,
+        Err(e) => {
+            warnings.push(format!("{}: cannot write the mod runtime: {e}", path.display()));
+            return None;
+        }
+    };
+    let mut command = std::process::Command::new(node);
+    command.arg(&runtime).arg("load").arg(path).current_dir(dir);
+    let output = match output_with_timeout(command, std::time::Duration::from_secs(10)) {
+        Ok(output) => output,
+        Err(e) if e.kind() == io::ErrorKind::NotFound => {
+            warnings.push(format!(
+                "{}: JavaScript mods need Node.js, and `{node}` was not found on PATH; the mod is skipped",
+                path.display()
+            ));
+            return None;
+        }
+        Err(e) => {
+            warnings.push(format!("{}: {e}", path.display()));
+            return None;
+        }
+    };
+    if !output.status.success() {
+        let reason = String::from_utf8_lossy(&output.stderr);
+        let reason =
+            reason.lines().rev().find(|l| !l.trim().is_empty()).unwrap_or("it failed to load").trim().to_string();
+        warnings.push(format!("{}: {reason}", path.display()));
+        return None;
+    }
+    match serde_json::from_slice::<ModFile>(&output.stdout) {
+        Ok(m) => Some(m),
+        Err(e) => {
+            warnings.push(format!("{}: {e}", path.display()));
+            None
+        }
+    }
+}
+
 /// Reads the config directory. Never fails: a missing file means defaults,
 /// and a file that does not parse is reported in `warnings` and replaced by
 /// the value in `previous` (or the default when there is none), so a bad
@@ -114,10 +227,15 @@ pub fn load(dir: &Path, previous: Option<&Loaded>) -> Loaded {
         None => Config::default(),
     };
 
-    // mods/*.json
+    // mods/*.json and mods/*.js, in file-name order
     let mut mods = Vec::new();
-    for path in json_files(&dir.join("mods")) {
-        if let Some(mut m) = read_json::<ModFile>(&path, &mut warnings) {
+    for path in mod_files(&dir.join("mods")) {
+        let read = if is_script(&path) {
+            read_script_mod(dir, &path, &mut warnings)
+        } else {
+            read_json::<ModFile>(&path, &mut warnings)
+        };
+        if let Some(mut m) = read {
             if m.name.is_none() {
                 m.name = path.file_stem().map(|s| s.to_string_lossy().into_owned());
             }
@@ -494,6 +612,9 @@ pub fn init_dir(dir: &Path) -> io::Result<Vec<PathBuf>> {
     std::fs::create_dir_all(dir.join("layouts"))?;
     std::fs::create_dir_all(dir.join("mods"))?;
     std::fs::create_dir_all(dir.join("schema"))?;
+    // Kept current silently: it is an implementation detail of JavaScript
+    // mods, not a file anyone needs to be told about.
+    ensure_mod_runtime(dir)?;
 
     write_if_missing(&dir.join("config.json"), DEFAULT_CONFIG, &mut written)?;
     write_if_missing(&dir.join("keybindings.json"), DEFAULT_KEYBINDINGS, &mut written)?;
@@ -559,6 +680,69 @@ mod tests {
         assert_eq!(second.config.scrollback_lines, 123);
         assert!(second.warnings.iter().any(|w| w.contains("scrolback_lines")), "{:?}", second.warnings);
         std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    fn node_available() -> bool {
+        std::process::Command::new("node").arg("--version").output().is_ok()
+    }
+
+    #[test]
+    fn the_sample_javascript_mod_loads_as_plain_data() {
+        if !node_available() {
+            eprintln!("skipped: needs node");
+            return;
+        }
+        let dir = temp_dir("jsmod");
+        std::fs::create_dir_all(dir.join("mods")).unwrap();
+        let file = dir.join("mods").join("waiting.js");
+        std::fs::write(&file, EXAMPLE_JS_MOD).unwrap();
+        // An ES module works the same way.
+        std::fs::write(
+            dir.join("mods").join("zz-esm.mjs"),
+            "export default { enabled: true, sidebar: [{ title: 'T', command: async () => 'hello' }] };",
+        )
+        .unwrap();
+        let loaded = load(&dir, None);
+        assert_eq!(loaded.warnings, Vec::<String>::new());
+        assert_eq!(loaded.mods.len(), 2);
+        let m = &loaded.mods[0];
+        assert_eq!(m.name.as_deref(), Some("waiting"));
+        let Command::Argv(argv) = &m.hooks[0].run else { panic!("a function hook becomes an argv command") };
+        assert_eq!(&argv[2..], ["call", file.to_str().unwrap(), "hooks", "0", "run"]);
+        assert!(Path::new(&argv[1]).ends_with(".runtime/mod.mjs") && Path::new(&argv[1]).is_file());
+        let Binding::Custom(key) = &loaded.keybindings.bindings["prefix G"] else { panic!("a custom binding") };
+        assert_eq!(key.description.as_deref(), Some("Open git log"));
+        assert!(key.run.as_deref().unwrap().contains("'keybindings' 'prefix G' --pane '${pane}'"));
+        assert!(m.sidebar[0].command.contains("'sidebar' '0' 'command'"));
+        assert_eq!(loaded.theme.colors["accent"], "magenta");
+        assert!(loaded.mods[1].sidebar[0].command.contains("zz-esm.mjs"));
+
+        // A script that throws, or puts a function where none belongs, is
+        // reported with its own message and skipped.
+        std::fs::write(dir.join("mods").join("bad.js"), "module.exports = { theme: { colors: { accent: () => 1 } } };")
+            .unwrap();
+        std::fs::write(dir.join("mods").join("worse.js"), "throw new Error('boom at load');").unwrap();
+        let loaded = load(&dir, None);
+        assert_eq!(loaded.mods.len(), 2);
+        assert_eq!(loaded.warnings.len(), 2, "{:?}", loaded.warnings);
+        assert!(
+            loaded.warnings[0].contains("bad.js") && loaded.warnings[0].contains("accent"),
+            "{:?}",
+            loaded.warnings
+        );
+        assert!(loaded.warnings[1].contains("worse.js") && loaded.warnings[1].contains("boom at load"));
+    }
+
+    #[test]
+    fn without_node_a_javascript_mod_is_skipped_with_a_clear_warning() {
+        let dir = temp_dir("nonode");
+        std::fs::create_dir_all(dir.join("mods")).unwrap();
+        let file = dir.join("mods").join("x.js");
+        std::fs::write(&file, "module.exports = {};").unwrap();
+        let mut warnings = Vec::new();
+        assert!(read_script_mod_with("/nonexistent/bin/node", &dir, &file, &mut warnings).is_none());
+        assert_eq!(warnings.len(), 1);
+        assert!(warnings[0].contains("need Node.js") && warnings[0].contains("x.js"), "{warnings:?}");
     }
 
     #[test]

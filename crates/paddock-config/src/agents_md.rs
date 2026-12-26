@@ -50,9 +50,10 @@ pub fn render(dir: &Path) -> String {
     s.push_str(
         "| `mods/<name>.json` | Hooks, extra keys, sidebar sections, theme tweaks | `schema/mod.schema.json` |\n",
     );
+    s.push_str("| `mods/<name>.js` | The same as a JSON mod, with JavaScript functions (needs Node.js) | |\n");
     s.push_str("| `schema/agents.builtin.json` | The built-in agent kinds, for reference (read-only) | |\n");
     s.push_str(
-        "| `AGENTS.md`, `schema/*.schema.json` | Generated. Do not edit; your changes would be overwritten | |\n\n",
+        "| `AGENTS.md`, `schema/*.schema.json`, `.runtime/` | Generated. Do not edit; your changes would be overwritten | |\n\n",
     );
 
     s.push_str("## config.json\n\n```json\n");
@@ -63,7 +64,8 @@ pub fn render(dir: &Path) -> String {
     s.push_str(
         "- `detection.*` are milliseconds. Raise `rest_debounce_ms` if an agent flickers between working and done.\n",
     );
-    s.push_str("- Changes to `shell` and `scrollback_lines` apply to panes created afterwards.\n\n");
+    s.push_str("- Changes to `shell` and `scrollback_lines` apply to panes created afterwards.\n");
+    s.push_str("- `restore`: what comes back when the daemon starts again after a stop, a crash or a reboot. With `enabled`, sessions, workspaces, tabs, splits, pane titles and directories are reopened with fresh shells. `agents: true` also starts named agents again (a new conversation each), and `commands: true` also reruns the commands of command panes. `agent-ctl server stop --force --forget` stops without keeping anything.\n\n");
 
     s.push_str("## keybindings.json\n\n");
     s.push_str(
@@ -115,6 +117,16 @@ pub fn render(dir: &Path) -> String {
     s.push_str("- `keybindings`: merged into the key bindings, same format as above.\n");
     s.push_str("- `sidebar[]`: `{title, command, interval_ms, max_lines}` adds a sidebar section showing the command's output.\n");
     s.push_str("- `theme`: `{border, colors, glyphs}` overrides parts of `theme.json`.\n\n");
+
+    s.push_str("## mods/<name>.js\n\nA mod can also be a JavaScript file (`.js`, `.mjs` or `.cjs`) that exports the same object. Use one when a shell one-liner is not enough: hooks, key bindings and sidebar sections may then be functions. It needs Node.js on `PATH` (or set `PADDOCK_NODE`); without it the file is skipped with a warning.\n\n```js\n");
+    s.push_str(crate::load::EXAMPLE_JS_MOD.trim_end());
+    s.push_str("\n```\n\n");
+    s.push_str("- Export with `module.exports = { ... }` or `export default { ... }` (in a `.mjs` file).\n");
+    s.push_str("- A hook's `run` function gets the event. A key binding function and a sidebar `command` function get what is focused: `{ pane, tab, workspace, session, cwd }`.\n");
+    s.push_str("- The second argument is `paddock`: `await paddock.call(method, params)` makes a JSON-RPC call to the daemon and returns the result. Methods are listed by `agent-ctl api schema --markdown`.\n");
+    s.push_str("- A sidebar function returns the text to show. A key function's name becomes its description in the help overlay (`openGitLog` reads as \"Open git log\").\n");
+    s.push_str("- Functions are allowed only in those three places. Each call starts a short-lived `node` process, so keep state in files or in the daemon, not in variables.\n");
+    s.push_str("- `agent-ctl config check` reports a script that fails to load; `agent-ctl config show mods` shows what it turned into.\n\n");
 
     s.push_str("## agents.json\n\nAdds agent kinds or replaces built-in ones (same key replaces the whole kind).\n\n");
     s.push_str("```json\n{\n  \"kinds\": {\n    \"mybot\": {\n      \"label\": \"My Bot\",\n      \"launch\": [\"mybot\", \"--interactive\"],\n      \"detect\": { \"process_names\": [\"mybot\"], \"argv_patterns\": [\"mybot/cli\\\\.js$\"] },\n      \"screen\": {\n        \"region_lines\": 10,\n        \"rules\": [\n          { \"name\": \"asks-permission\", \"state\": \"blocked\", \"pattern\": \"(?i)allow this\\\\?\" },\n          { \"name\": \"spinner\", \"state\": \"working\", \"pattern\": \"(?i)thinking\" },\n          { \"name\": \"prompt\", \"state\": \"idle\", \"pattern\": \"^>\\\\s*$\" }\n        ]\n      },\n      \"activity\": true,\n      \"prompt\": { \"paste\": null, \"submit_key\": \"Enter\", \"submit_delay_ms\": 150 }\n    }\n  }\n}\n```\n\n");

@@ -33,6 +33,10 @@ pub struct Shared {
     pub started_at_ms: u64,
     engine: Mutex<Sender<()>>,
     hooks: Mutex<Sender<Event>>,
+    /// Wakes the thread that saves the workspaces to disk.
+    persist: Mutex<Option<Sender<()>>>,
+    /// Set by `server.shutdown` with `forget`: drop the saved workspaces.
+    pub forget_on_stop: AtomicBool,
     /// Counter bumped whenever a pane's state changes, a pane exits or
     /// output arrives. Blocking calls sleep on it.
     pulse: Mutex<u64>,
@@ -53,6 +57,8 @@ impl Shared {
             started_at_ms: paddock_proto::now_ms(),
             engine: Mutex::new(engine),
             hooks: Mutex::new(hooks),
+            persist: Mutex::new(None),
+            forget_on_stop: AtomicBool::new(false),
             pulse: Mutex::new(0),
             pulse_cv: Condvar::new(),
             shutting_down: AtomicBool::new(false),
@@ -76,9 +82,25 @@ impl Shared {
         let _ = self.engine.lock().unwrap().send(());
     }
 
+    pub fn set_persist(&self, sender: Sender<()>) {
+        *self.persist.lock().unwrap() = Some(sender);
+    }
+
     /// Sends an event to subscribers and to hooks.
     pub fn emit(&self, event: Event) {
         self.hub.publish(&event);
+        // Anything that changes the arrangement is worth saving.
+        if matches!(
+            event,
+            Event::TreeChanged { .. }
+                | Event::PaneCreated { .. }
+                | Event::PaneClosed { .. }
+                | Event::FocusChanged { .. }
+        ) {
+            if let Some(sender) = self.persist.lock().unwrap().as_ref() {
+                let _ = sender.send(());
+            }
+        }
         if !matches!(event, Event::PaneOutput { .. }) {
             let _ = self.hooks.lock().unwrap().send(event);
         }

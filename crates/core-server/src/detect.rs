@@ -33,6 +33,10 @@ pub struct Reported {
     /// when a different process takes the foreground, so a state reported by
     /// an agent does not outlive the agent.
     pub fg_pid: Option<u32>,
+    /// The process that made the report, if it said so. While it is itself
+    /// the foreground program, binding waits: it is a one-off command about
+    /// to exit, not the program the report is about.
+    pub reporter: Option<u32>,
 }
 
 /// Everything the engine knows about one pane.
@@ -92,6 +96,10 @@ impl Detect {
     }
 
     pub fn apply_report(&mut self, report: StatusReport, source: StateSource) {
+        self.apply_report_from(report, source, None)
+    }
+
+    pub fn apply_report_from(&mut self, report: StatusReport, source: StateSource, reporter: Option<u32>) {
         match report {
             StatusReport::Clear => {
                 self.reported = None;
@@ -103,6 +111,7 @@ impl Detect {
                     // Bound at the next look at the foreground process: what
                     // is known right now may predate the reporter's start.
                     fg_pid: None,
+                    reporter,
                 });
                 self.last_process_poll = None;
                 if let Some(kind) = agent.filter(|k| !k.is_empty()) {
@@ -364,6 +373,11 @@ fn inspect_process(
     if let Some(reported) = &mut d.reported {
         let current = leader.as_ref().map(|p| p.pid);
         match reported.fg_pid {
+            // The reporter is the foreground program: a command typed at
+            // the prompt. Look again once it has gone.
+            None if reported.reporter.is_some() && reported.reporter == current => {
+                d.last_process_poll = None;
+            }
             None => reported.fg_pid = current,
             Some(bound) if Some(bound) != current => {
                 d.reported = None;

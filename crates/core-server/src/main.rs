@@ -13,6 +13,7 @@ mod handlers;
 mod hooks;
 mod hub;
 mod pane;
+mod persist;
 mod procinfo;
 mod server;
 mod shared;
@@ -125,12 +126,36 @@ fn main() {
         std::process::id(),
         config_dir.display()
     );
+
+    // Reopen what was open when the daemon last stopped. Clients that
+    // connect meanwhile wait in the socket's queue and then see the result.
+    persist::restore(&shared);
+    {
+        let (persist_tx, persist_rx) = channel();
+        shared.set_persist(persist_tx);
+        let shared = shared.clone();
+        std::thread::Builder::new()
+            .name("persist".into())
+            .spawn(move || persist::run(shared, persist_rx))
+            .expect("start the saving thread");
+    }
+    persist::save_now(&shared);
+
     server::serve(shared, listener);
 }
 
 /// Ends every pane, removes the socket and exits.
 pub fn stop(shared: &Arc<Shared>, code: i32) -> ! {
-    shared.shutting_down.store(true, Ordering::Relaxed);
+    // Save the arrangement while the panes are still there. From here on
+    // the saving thread stays quiet, so the panes closing below are not
+    // mistaken for the user closing them.
+    if shared.forget_on_stop.load(Ordering::Relaxed) {
+        shared.shutting_down.store(true, Ordering::Relaxed);
+        persist::forget(shared);
+    } else {
+        persist::save_now(shared);
+        shared.shutting_down.store(true, Ordering::Relaxed);
+    }
     shared.emit(Event::ServerShutdown {});
     let panes: Vec<_> = shared.core.lock().unwrap().panes.values().cloned().collect();
     for pane in &panes {

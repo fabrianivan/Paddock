@@ -34,6 +34,7 @@ Stop the daemon. Every pane's process ends with it, so `force` is required while
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
 | `force` | boolean |  | Required when panes are still running, because stopping the daemon ends every process it owns. |
+| `forget` | boolean |  | Also forget the saved workspaces, so the next start is empty. Without it the daemon reopens them when it starts again. |
 
 Returns: `Empty`
 
@@ -469,6 +470,7 @@ Report an agent's state from a hook. Overrides detection until the next report o
 | `agent` | string |  | Agent kind, if the reporter knows it. |
 | `message` | string |  |  |
 | `pane` | string |  |  |
+| `reporter_pid` | integer |  | Process id of the program making the call, when it runs inside the pane. A report holds for as long as the program in the pane's foreground stays the same. A reporter that is itself that program (`agent-ctl status set` typed at a prompt) is about to exit, so the daemon then ties the report to whatever has the foreground next. |
 | `state` | `AgentState` | yes |  |
 | `ttl_ms` | integer |  | Forget the report after this long and fall back to detection. |
 
