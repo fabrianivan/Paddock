@@ -14,12 +14,29 @@ Everything is written in Rust. The UI uses Ratatui.
 
 ## Build
 
+You need:
+
+- **Rust 1.88 or newer**, installed with [rustup](https://rustup.rs). 1.88 is the oldest version the dependencies accept; paddock itself has only been built with 1.97.0. So `rust-toolchain.toml` names that version, and with rustup cargo fetches it by itself the first time you build here.
+- **A C linker.** On macOS that is the Xcode Command Line Tools: `xcode-select --install`. On Linux, `gcc` or `clang` from your distribution.
+- Nothing else to build. To run, paddock needs `git` for worktrees, and Node.js only if you write JavaScript mods.
+
 ```sh
-cargo build --release          # needs Rust 1.80 or newer
+cargo build --release          # the three binaries land in target/release/
 cargo test --workspace         # 78 tests; the end-to-end ones start real daemons and terminals
 ```
 
-The three binaries land in `target/release/`. Keep them in one directory: `agent-ctl` and `paddock` start `core-server` from the directory they are in when no daemon is running.
+Keep the three binaries in one directory: `agent-ctl` and `paddock` start `core-server` from the directory they are in when no daemon is running.
+
+If the build fails:
+
+| What cargo says | Why | Fix |
+| --- | --- | --- |
+| `requires rustc 1.88`, or `feature edition2024 is required` | The compiler is older than the dependencies accept | `rustup update stable`, or let rustup fetch the pinned one (it does so by itself unless `RUSTUP_TOOLCHAIN` is set) |
+| `could not download file` for toolchain `1.97.0` | rustup cannot reach the network to fetch the pinned compiler | With Rust 1.88 or newer already installed: `RUSTUP_TOOLCHAIN=stable cargo build --release` |
+| `linker cc not found`, or `xcrun: error: invalid active developer path` | No C linker | macOS: `xcode-select --install` |
+| `cargo: command not found` | Rust is not installed | Install rustup, open a new terminal, build again |
+
+Anything else is a fault in paddock. It has been built on Linux only so far, so on macOS the first lines of the error are exactly what is needed to fix it.
 
 ## Quick start
 
@@ -163,7 +180,7 @@ Run and seen working on Linux (x86-64):
 
 Written but not run:
 
-- **macOS itself.** Nothing was compiled or run on a Mac. The macOS code path (process inspection through `ps`, working directories through `lsof`) passes the test suite on Linux, and its `ps` invocation was written against the BSD `ps` rules, but a first build on macOS may still turn up something.
+- **macOS itself.** Nothing was compiled or run on a Mac. The macOS code path (process inspection through `ps`, working directories through `lsof`) passes the test suite on Linux, and its `ps` invocation was written against the BSD `ps` rules, but a first build on macOS may still turn up something. `.github/workflows/ci.yml` builds and tests on macOS as soon as the code is on GitHub.
 - **Windows.** The named-pipe transport and the detached start are written, but nothing was compiled for Windows. Detecting the foreground process is not implemented there, so on Windows only reports and screen rules would set a state.
 - **The agent CLIs in a signed-in session.** The screen rules for Claude Code, Codex and the others were written from how those tools look, and tested only against a stand-in agent. Expect to adjust `agents.json`; `agent-ctl agent explain` shows what a pane's rules saw.
 

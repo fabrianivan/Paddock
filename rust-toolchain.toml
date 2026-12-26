@@ -1,0 +1,7 @@
+# The compiler paddock was built and tested with. If you use rustup, cargo
+# fetches exactly this version the first time you build here, whatever your
+# default toolchain is. Without rustup this file is ignored and any Rust from
+# 1.88 on is accepted (see rust-version in Cargo.toml).
+[toolchain]
+channel = "1.97.0"
+profile = "minimal"

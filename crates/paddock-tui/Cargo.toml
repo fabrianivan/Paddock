@@ -3,6 +3,7 @@ name = "paddock-tui"
 description = "Terminal UI for paddock: sidebar with live agent status and split-pane terminals"
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 
 [[bin]]
 name = "paddock"

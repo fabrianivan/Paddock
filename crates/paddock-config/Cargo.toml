@@ -3,6 +3,7 @@ name = "paddock-config"
 description = "Plain-text configuration for paddock: files, defaults, schemas and the generated AGENTS.md"
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 
 [dependencies]
 paddock-proto.workspace = true

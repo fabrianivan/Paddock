@@ -199,8 +199,14 @@ fn rpc_kind(result: Result<impl Sized, ClientError>) -> ErrorKind {
     }
 }
 
+/// Whether a process with this id exists. `kill -0` asks without sending a
+/// signal, and works the same on Linux and macOS.
 fn process_alive(pid: u32) -> bool {
-    Path::new(&format!("/proc/{pid}")).exists()
+    Command::new("kill")
+        .args(["-0", &pid.to_string()])
+        .stderr(Stdio::null())
+        .status()
+        .is_ok_and(|status| status.success())
 }
 
 fn split(daemon: &Daemon, pane: &str, direction: Direction, command: Option<Vec<&str>>) -> PaneInfo {
@@ -327,7 +333,9 @@ fn workspaces_come_back_after_the_daemon_restarts() {
     // A workspace with two tabs: a split with a moved shell and a named
     // agent, and a tab running a command. And a second session.
     let (w, p1) = daemon.workspace("demo");
-    daemon.run(&p1, "cd deep/er");
+    // The marker file tells the test when the shell has arrived, without
+    // looking at the process from outside.
+    daemon.run(&p1, "cd deep/er && touch arrived");
     let p2 = split(&daemon, &p1, Direction::Right, None).id;
     c.call::<PaneRename>(&PaneRenameParams { pane: Some(p2.clone()), title: "tests".into() }).unwrap();
     daemon.wait_prompt(&p2);
@@ -349,9 +357,7 @@ fn workspaces_come_back_after_the_daemon_restarts() {
         ..Default::default()
     })
     .unwrap();
-    wait_until("the shell to arrive in deep/er", 10_000, || {
-        std::fs::read_link(format!("/proc/{}/cwd", daemon.pane(&p1).pid.unwrap())).is_ok_and(|d| d.ends_with("deep/er"))
-    });
+    wait_until("the shell to arrive in deep/er", 10_000, || Path::new(&work).join("deep/er/arrived").exists());
     let old_pid = daemon.pane(&p1).pid.unwrap();
     drop(c);
 
@@ -1192,11 +1198,13 @@ fn layouts_are_applied_saved_and_reloaded_from_plain_json() {
 #[test]
 fn hooks_from_a_mod_run_on_matching_events() {
     let daemon = Daemon::start("hooks");
+    // One file per hook: the two run as separate processes and may overlap.
     let out = daemon.dir.join("hook.log");
+    let script_out = daemon.dir.join("hook-script.log");
     let hook_script = daemon.dir.join("hook.sh");
     std::fs::write(
         &hook_script,
-        format!("#!/bin/sh\nprintf 'argv:%s stdin:' \"$1\" >> {0}\ncat >> {0}\necho >> {0}\n", out.display()),
+        format!("#!/bin/sh\nprintf 'argv:%s stdin:' \"$1\" >> {0}\ncat >> {0}\necho >> {0}\n", script_out.display()),
     )
     .unwrap();
     let module = serde_json::json!({
@@ -1226,12 +1234,16 @@ fn hooks_from_a_mod_run_on_matching_events() {
         .unwrap();
     }
     wait_until("both hooks to have run", 10_000, || {
-        std::fs::read_to_string(&out).is_ok_and(|t| t.contains("shell:") && t.contains("\"new\":{\"state\":\"done\""))
+        std::fs::read_to_string(&out).is_ok_and(|t| t.contains("shell:"))
+            && std::fs::read_to_string(&script_out)
+                .is_ok_and(|t| t.contains("\"new\":{\"state\":\"done\"") && t.ends_with("}\n"))
     });
     let log = std::fs::read_to_string(&out).unwrap();
+    let script_log = std::fs::read_to_string(&script_out).unwrap();
     assert!(log.contains(&format!("shell:pane.state_changed:{pane}:blocked:ok to push?")), "{log}");
-    assert!(log.contains(&format!("argv:{pane} stdin:{{\"type\":\"pane.state_changed\"")), "{log}");
+    assert!(script_log.contains(&format!("argv:{pane} stdin:{{\"type\":\"pane.state_changed\"")), "{script_log}");
     assert_eq!(log.matches("shell:").count(), 1, "the `when` filter held:\n{log}");
+    assert_eq!(script_log.matches("argv:").count(), 1, "the `when` filter held:\n{script_log}");
 }
 
 #[test]

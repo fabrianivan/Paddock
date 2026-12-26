@@ -1,0 +1,38 @@
+# Builds and tests on Linux and macOS. It runs once the repository is on
+# GitHub; until then nothing here is used.
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      # rust-toolchain.toml pins the compiler; rustup installs it on first use.
+      - name: Show the toolchain
+        run: rustup show && cargo --version
+      - name: Build
+        run: cargo build --workspace --all-targets --locked
+      - name: Test
+        run: cargo test --workspace --locked
+      - name: Test with ps-based process inspection (the macOS code path)
+        if: runner.os == 'Linux'
+        run: cargo test --workspace --locked
+        env:
+          PADDOCK_PROCINFO: ps
+
+  windows-build:
+    # Windows has never been built. This job is allowed to fail until it has.
+    runs-on: windows-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - name: Type-check
+        run: cargo check --workspace --locked

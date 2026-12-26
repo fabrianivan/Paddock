@@ -3,6 +3,7 @@ name = "agent-ctl"
 description = "Command-line companion for the paddock daemon"
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 
 [[bin]]
 name = "agent-ctl"

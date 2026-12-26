@@ -12,7 +12,9 @@ members = [
 [workspace.package]
 version = "0.1.0"
 edition = "2021"
-rust-version = "1.80"
+# The oldest compiler the dependencies in Cargo.lock accept (ratatui 0.30).
+# Every crate inherits it, so an older toolchain is refused with one clear line.
+rust-version = "1.88"
 
 [workspace.dependencies]
 paddock-proto = { path = "crates/paddock-proto" }
