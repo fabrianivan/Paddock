@@ -21,6 +21,12 @@
   "ui": {
     "mouse": true,
     "status_bar": true,
+    "copy_command": null,
+    "notify": {
+      "on": ["blocked", "done"],
+      "method": "desktop",
+      "command": null
+    },
     "sidebar": {
       "visible": true,
       "width": 30,

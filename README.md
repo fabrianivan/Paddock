@@ -22,7 +22,7 @@ You need:
 
 ```sh
 cargo build --release          # the three binaries land in target/release/
-cargo test --workspace         # 78 tests; the end-to-end ones start real daemons and terminals
+cargo test --workspace         # 88 tests; the end-to-end ones start real daemons and terminals
 ```
 
 Keep the three binaries in one directory: `agent-ctl` and `paddock` start `core-server` from the directory they are in when no daemon is running.
@@ -60,6 +60,14 @@ Inside the UI the prefix key is `ctrl+b` (as in tmux). The most useful keys:
 | `ctrl+b z` | Zoom the pane |
 | `ctrl+b d` or `q` | Detach: leave the UI, keep everything running |
 | `ctrl+b ?` | All key bindings |
+
+With the mouse: click to focus, wheel to scroll, and drag to copy. A drag stays inside its pane, joins lines that only wrapped, and works while scrolled back; a double click takes a word or path, a triple click the whole line. In a program that uses the mouse itself, hold `alt` while dragging. Hold `shift` for the terminal's own selection.
+
+When an agent in another tab becomes blocked or done, or any agent does while the terminal window is in the background, paddock asks the terminal for a desktop notification and rings its bell. Terminal.app knows only the bell; `ui.notify.command` in `config.json` can run something else as well, for example on macOS:
+
+```json
+"notify": { "command": "osascript -e 'display notification (system attribute \"PADDOCK_TEXT\") with title \"paddock\"'" }
+```
 
 Run `paddock` again to reattach. `agent-ctl server stop --force` ends the daemon and every pane.
 
@@ -103,9 +111,17 @@ Every pane is in one of four states, and tabs, workspaces and sessions show the 
 | `done` | Finished, and nobody has looked yet |
 | `idle` | Nothing going on (or finished and already seen) |
 
+For Claude Code and Codex, let the agent say it itself. This adds paddock's hooks to the agent's own settings (`~/.claude/settings.json`, `~/.codex/hooks.json`), keeps everything else in the file, and saves a copy of the old one beside it:
+
+```sh
+agent-ctl integration install claude     # or: codex; `uninstall` takes them out again
+```
+
+The sidebar then also shows what an agent is asking, such as `Bash: npm test`. Outside paddock the hooks do nothing. Without them the state is read from the screen, as for every other agent.
+
 The daemon works the state out from three sources, most trusted first:
 
-1. **A report from the program**, as an escape sequence (`ESC ] 7501 ; <state> BEL`) or over the socket (`agent-ctl status set blocked`). See [docs/status-protocol.md](docs/status-protocol.md).
+1. **A report from the program**, as an escape sequence (`ESC ] 7501 ; <state> BEL`) or over the socket (`agent-ctl status set blocked`), which is what the hooks do. See [docs/status-protocol.md](docs/status-protocol.md).
 2. **Screen rules**: regular expressions for each agent kind, matched against the bottom lines of its screen. Built-in kinds: Claude Code, Codex, OpenCode, Aider, Gemini CLI, Cursor, Copilot CLI, Amp, Goose, Qwen. They live in plain JSON and can be changed or extended.
 3. **Process and activity**: which program is in the foreground of the pane's terminal, and whether it printed something recently.
 
@@ -113,7 +129,7 @@ Which agent runs in a pane is detected from the foreground process group, so sta
 
 ## Orchestration from inside a pane
 
-A program in a pane finds the daemon through `$PADDOCK_SOCKET` and its own place through `$PADDOCK_PANE_ID`, so commands need no ids from outside:
+A program in a pane finds the daemon through `$PADDOCK_SOCKET` and its own place through `$PADDOCK_PANE_ID`, so commands need no ids from outside. `agent-ctl` itself is on every pane's `PATH`, installed or not:
 
 ```sh
 pane=$(agent-ctl pane split --direction right)             # prints the new pane's id
@@ -172,21 +188,23 @@ JavaScript mods run on Node.js, which must be on `PATH`; paddock itself embeds n
 
 Run and seen working on Linux (x86-64):
 
-- The build and all 78 tests, including 25 end-to-end tests against a real daemon with real terminals: processes surviving a client disconnect and a reattach, workspaces coming back after the daemon restarts, the status protocol, screen rules, process detection, prompt and wait, worktrees, layouts, hooks, JavaScript mods, config reloads.
+- The build and all 88 tests, including 26 end-to-end tests against a real daemon with real terminals: processes surviving a client disconnect and a reattach, workspaces coming back after the daemon restarts, the status protocol, screen rules, process detection, prompt and wait, worktrees, layouts, hooks, JavaScript mods, config reloads.
 - The same end-to-end tests with the daemon forced onto the `ps`-based process inspection that macOS uses (`PADDOCK_PROCINFO=ps`).
 - `agent-ctl` against the daemon, including the orchestration flow above run from inside a pane.
 - The UI in a real terminal (under tmux): sidebar badges, splits, tabs, detach and reattach, scrollback, prompts, a new worktree, live config edits, mouse clicks and wheel, full-screen programs (vim, top, less), colours and wide characters, a 300,000-line flood of output, and resizing down to 30 columns.
-- The real Claude Code binary (2.1) started in a pane is recognised as `claude` from its process. It was signed out, so its working and permission screens were not seen.
+- The real Claude Code (2.1.358) in a pane, talking to a stand-in for its server: with the hooks installed its state went from working to blocked with the command it asked about, to working on approval, to done. Its working line and permission question also match the built-in screen rules.
+- Copying with the mouse (drag, double and triple click, scrolled back) and the notification sequences, in the UI under tmux.
 
 Written but not run:
 
 - **macOS beyond the build.** `cargo build --release` is reported to work on a Mac (December 27, 2026), but the tests and the UI have not been run there. The code a Mac uses (process inspection through `ps`, working directories through `lsof`) was compiled and passes the test suite on Linux with the Linux-only branches switched off and the temp folder behind a symlink, as macOS has it. Its `ps` invocation was written against the BSD `ps` rules, so a first run on macOS may still turn up something. `.github/workflows/ci.yml` builds and tests on macOS as soon as the code is on GitHub. One thing is Linux only by design: naming an agent's kind through `PADDOCK_AGENT` in a program's environment, because another process's environment is only readable through `/proc`.
 - **Windows.** The named-pipe transport and the detached start are written, but nothing was compiled for Windows. Detecting the foreground process is not implemented there, so on Windows only reports and screen rules would set a state.
-- **The agent CLIs in a signed-in session.** The screen rules for Claude Code, Codex and the others were written from how those tools look, and tested only against a stand-in agent. Expect to adjust `agents.json`; `agent-ctl agent explain` shows what a pane's rules saw.
+- **Codex and the other agent CLIs.** The Codex hooks follow its documentation and were not run in Codex. The screen rules for everything but Claude Code were written from how those tools look, and tested only against a stand-in agent. Expect to adjust `agents.json`; `agent-ctl agent explain` shows what a pane's rules saw.
+- **Desktop notifications and the clipboard in each terminal app.** The sequences are the documented ones; how a given terminal shows them, and `pbcopy` on macOS, were not seen.
 
 Not built yet:
 
-- Ready-made hook integrations for each agent CLI ([docs/status-protocol.md](docs/status-protocol.md) has a sketch for Claude Code).
+- Hook integrations for agent CLIs other than Claude Code and Codex.
 - Bringing a pane's old scrollback back after a daemon restart.
 - A tightened security descriptor on the Windows pipe.
 

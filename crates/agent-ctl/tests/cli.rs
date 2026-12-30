@@ -363,11 +363,68 @@ fn the_checked_in_schema_matches_the_code() {
 
     let hint = "run: cargo run -p agent-ctl -- api schema > schema/openrpc.json && cargo run -p agent-ctl -- api schema --markdown > schema/API.md";
     let on_disk = std::fs::read_to_string(Path::new(SCHEMA_DIR).join("openrpc.json")).unwrap_or_default();
-    assert_eq!(on_disk.trim_end(), generated, "schema/openrpc.json is stale; {hint}");
+    assert!(on_disk.trim_end() == generated, "schema/openrpc.json is stale; {hint}");
     let markdown = std::fs::read_to_string(Path::new(SCHEMA_DIR).join("API.md")).unwrap_or_default();
-    assert_eq!(markdown.trim_end(), env.ok(&["api", "schema", "--markdown"]), "schema/API.md is stale; {hint}");
+    assert!(markdown.trim_end() == env.ok(&["api", "schema", "--markdown"]), "schema/API.md is stale; {hint}");
 
     // `api call` reaches any method by name.
     let pong: serde_json::Value = serde_json::from_str(&env.ok(&["api", "call", "server.ping"])).unwrap();
     assert_eq!(pong["pong"], true);
+}
+
+#[test]
+fn installed_hooks_report_for_the_agent_that_runs_them() {
+    let env = Env::new("hooks");
+    let home = env.dir.join("claude");
+    std::fs::create_dir_all(&home).unwrap();
+    let file = home.join("settings.json");
+    let theirs = "{\n  \"theme\": \"dark\",\n  \"env\": {\n    \"B\": \"1\",\n    \"A\": \"2\"\n  }\n}\n";
+    std::fs::write(&file, theirs).unwrap();
+    let integration = |args: &[&str]| {
+        let output =
+            env.command().env("CLAUDE_CONFIG_DIR", &home).env("CODEX_HOME", &home).args(args).output().unwrap();
+        (output.status.success(), String::from_utf8_lossy(&output.stdout).to_string())
+    };
+    assert!(integration(&["integration", "install", "claude"]).1.contains("added Claude Code hooks"));
+    assert!(integration(&["integration", "install", "claude"]).1.contains("already"));
+    let status = integration(&["integration", "status"]).1;
+    assert!(status.contains("claude  installed") && status.contains("codex   not installed"), "{status}");
+    let settings: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(&file).unwrap()).unwrap();
+    let command = settings["hooks"]["PermissionRequest"][0]["hooks"][0]["command"].as_str().unwrap().to_string();
+
+    // Run the installed command the way an agent does: from a program that
+    // holds the pane's foreground.
+    env.ok(&["workspace", "create", "--name", "demo"]);
+    let hook = |event: &str| {
+        let event = event.replace('"', "\\\"");
+        std::fs::write(
+            env.dir.join("work/agent.sh"),
+            format!("printf '%s' \"{event}\" | sh -c '{command}' > out.txt; echo hook-ran; sleep 30\n"),
+        )
+        .unwrap();
+        env.ok(&["pane", "send-keys", "--pane", "p1", "C-c"]);
+        env.ok(&["pane", "run", "--pane", "p1", "sh agent.sh"]);
+        env.ok(&["pane", "wait-output", "--pane", "p1", "--regex", "^hook-ran$", "--timeout", "10000"]);
+        assert_eq!(std::fs::read_to_string(env.dir.join("work/out.txt")).unwrap(), "", "a hook prints nothing");
+        env.json(&["pane", "get", "p1"])
+    };
+    let pane = hook(
+        r#"{"hook_event_name":"PermissionRequest","permission_mode":"default","tool_name":"Bash","tool_input":{"command":"npm test"}}"#,
+    );
+    assert_eq!((&pane["state"]["state"], &pane["state"]["message"]), (&"blocked".into(), &"Bash: npm test".into()));
+    assert_eq!(pane["agent"]["kind"], "claude");
+    let pane = hook(r#"{"hook_event_name":"Stop"}"#);
+    assert_eq!(pane["state"]["state"], "done");
+
+    // Outside paddock the same command does nothing at all.
+    let outside = Command::new("sh").arg("-c").arg(&command).env_remove("PADDOCK_CTL").output().unwrap();
+    assert!(outside.status.success() && outside.stdout.is_empty() && outside.stderr.is_empty());
+
+    assert!(integration(&["integration", "uninstall", "claude"]).1.contains("removed"));
+    assert_eq!(std::fs::read_to_string(&file).unwrap(), theirs, "the file is as it was");
+
+    // A file that cannot be understood is not touched.
+    std::fs::write(&file, "{ // mine\n}").unwrap();
+    assert!(!integration(&["integration", "install", "claude"]).0);
+    assert_eq!(std::fs::read_to_string(&file).unwrap(), "{ // mine\n}");
 }

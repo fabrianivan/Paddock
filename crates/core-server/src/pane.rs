@@ -78,6 +78,8 @@ pub struct Pane {
     /// Daemon uptime in milliseconds at the last output and input; 0 = never.
     pub last_output: AtomicU64,
     pub last_input: AtomicU64,
+    /// How many times something was typed into the pane.
+    pub typed: AtomicU64,
     /// The pane's text just before the last command was sent to it through
     /// the API. `pane.wait_output` treats only later lines as new, so a
     /// command that answers before the wait begins is not missed.
@@ -99,6 +101,13 @@ pub struct SpawnSpec {
 
 fn internal(e: impl std::fmt::Display) -> RpcError {
     RpcError::internal(e.to_string())
+}
+
+/// The `agent-ctl` next to this daemon's binary, and the directory of both.
+fn companion_cli() -> Option<(std::path::PathBuf, std::path::PathBuf)> {
+    let dir = std::env::current_exe().ok()?.parent()?.to_path_buf();
+    let ctl = dir.join(format!("agent-ctl{}", std::env::consts::EXE_SUFFIX));
+    ctl.is_file().then_some((ctl, dir))
 }
 
 /// Opens a PTY, starts the command in it and begins reading its output.
@@ -130,6 +139,19 @@ pub fn spawn(shared: &Arc<Shared>, spec: SpawnSpec) -> Result<Arc<Pane>, RpcErro
     command.env(env::TAB, &spec.tab);
     command.env(env::WORKSPACE, &spec.workspace);
     command.env(env::SESSION, &spec.session);
+    if let Some((ctl, dir)) = companion_cli() {
+        // `agent-ctl` works inside a pane even when it is not installed on
+        // PATH. Last in the list, so an installed one still wins.
+        let path = command.get_env("PATH").map(|p| p.to_os_string()).unwrap_or_default();
+        let mut dirs: Vec<std::path::PathBuf> = std::env::split_paths(&path).collect();
+        if !dirs.contains(&dir) {
+            dirs.push(dir);
+            if let Ok(joined) = std::env::join_paths(dirs) {
+                command.env("PATH", joined);
+            }
+        }
+        command.env(env::CTL, ctl);
+    }
     for (key, value) in &spec.env {
         command.env(key, value);
     }
@@ -172,6 +194,7 @@ pub fn spawn(shared: &Arc<Shared>, spec: SpawnSpec) -> Result<Arc<Pane>, RpcErro
         detect: Mutex::new(Detect::new()),
         last_output: AtomicU64::new(0),
         last_input: AtomicU64::new(0),
+        typed: AtomicU64::new(0),
         baseline: Mutex::new(None),
     });
 
@@ -249,6 +272,7 @@ impl Pane {
             .and_then(|_| w.flush())
             .map_err(|e| RpcError::new(paddock_proto::ErrorKind::PaneDead, format!("pane {}: {e}", self.id)))?;
         self.last_input.store(shared.uptime_ms().max(1), Ordering::Relaxed);
+        self.typed.fetch_add(1, Ordering::Relaxed);
         Ok(bytes.len() as u32)
     }
 

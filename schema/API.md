@@ -74,10 +74,10 @@ Point the UI at a session, workspace, tab or pane. The most specific field given
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
-| `pane` | string |  |  |
 | `session` | string |  |  |
-| `tab` | string |  |  |
 | `workspace` | string |  |  |
+| `tab` | string |  |  |
+| `pane` | string |  |  |
 
 Returns: `Focus`
 
@@ -117,8 +117,8 @@ Rename a session.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
-| `name` | string | yes |  |
 | `session` | string | yes |  |
+| `name` | string | yes |  |
 
 Returns: `SessionInfo`
 
@@ -140,12 +140,12 @@ Open a workspace on a project directory, optionally in a new git worktree and wi
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
-| `focus` | boolean |  | Bring the new workspace in front of the user. |
-| `layout` | string |  | Name of a saved layout to open. Without it the workspace gets one tab with one shell. |
+| `session` | string |  | Session id or name. Defaults to the focused session. |
 | `name` | string |  | Defaults to the directory name. |
 | `path` | string |  | Project directory. Defaults to the daemon's home directory. |
-| `session` | string |  | Session id or name. Defaults to the focused session. |
 | `worktree` | `WorktreeSpec` |  |  |
+| `layout` | string |  | Name of a saved layout to open. Without it the workspace gets one tab with one shell. |
+| `focus` | boolean |  | Bring the new workspace in front of the user. |
 
 Returns: `WorkspaceInfo`
 
@@ -175,8 +175,8 @@ Rename a workspace.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
-| `name` | string | yes |  |
 | `workspace` | string | yes |  |
+| `name` | string | yes |  |
 
 Returns: `WorkspaceInfo`
 
@@ -186,9 +186,9 @@ Close a workspace and its panes, optionally removing its git worktree.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
-| `force` | boolean |  | Passed to `git worktree remove --force` (discards uncommitted changes). |
-| `remove_worktree` | boolean |  | Also run `git worktree remove` when the workspace is a worktree. |
 | `workspace` | string | yes |  |
+| `remove_worktree` | boolean |  | Also run `git worktree remove` when the workspace is a worktree. |
+| `force` | boolean |  | Passed to `git worktree remove --force` (discards uncommitted changes). |
 
 Returns: `CloseResult`
 
@@ -200,15 +200,15 @@ Run `git worktree add` so an agent gets its own checkout, and open a workspace o
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
-| `base` | string |  |  |
-| `branch` | string | yes |  |
-| `focus` | boolean |  |  |
-| `layout` | string |  |  |
-| `name` | string |  | Workspace name. Defaults to `<repo name>/<branch>`. |
-| `open` | boolean |  | Open a workspace on the new worktree. On by default. |
-| `path` | string |  |  |
 | `repo` | string | yes | Any directory inside the repository. |
+| `branch` | string | yes |  |
+| `base` | string |  |  |
+| `path` | string |  |  |
+| `open` | boolean |  | Open a workspace on the new worktree. On by default. |
 | `session` | string |  |  |
+| `name` | string |  | Workspace name. Defaults to `<repo name>/<branch>`. |
+| `layout` | string |  |  |
+| `focus` | boolean |  |  |
 
 Returns: `WorktreeCreateResult`
 
@@ -228,9 +228,9 @@ Run `git worktree remove` and close the workspace that was open on it.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
-| `force` | boolean |  |  |
-| `path` | string |  | Or name the worktree by its path. |
 | `workspace` | string |  | Remove the worktree behind this workspace, and close the workspace. |
+| `path` | string |  | Or name the worktree by its path. |
+| `force` | boolean |  |  |
 
 Returns: `WorktreeRemoveResult`
 
@@ -242,12 +242,12 @@ Add a tab with one pane to a workspace.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
+| `workspace` | string |  | Workspace id or name. Defaults to the focused workspace. |
+| `name` | string |  |  |
 | `command` | array of string |  | Command for the tab's first pane. Defaults to the shell. |
 | `cwd` | string |  |  |
 | `env` | object |  |  |
 | `focus` | boolean |  |  |
-| `name` | string |  |  |
-| `workspace` | string |  | Workspace id or name. Defaults to the focused workspace. |
 
 Returns: `TabInfo`
 
@@ -277,8 +277,8 @@ Rename a tab.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
-| `name` | string | yes |  |
 | `tab` | string | yes |  |
+| `name` | string | yes |  |
 
 Returns: `TabInfo`
 
@@ -300,14 +300,14 @@ Create a new PTY pane beside (`right`) or below (`down`) an existing one.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
+| `pane` | string |  | The pane to split. Defaults to the focused pane. |
+| `direction` | `Direction` | yes |  |
+| `ratio` | number |  | Share of the space the existing pane keeps. Defaults to 0.5. |
 | `command` | array of string |  | Command for the new pane. Defaults to the shell. |
 | `cwd` | string |  | Defaults to the working directory of the pane being split. |
-| `direction` | `Direction` | yes |  |
 | `env` | object |  |  |
-| `focus` | boolean |  | Move the UI's focus to the new pane. |
-| `pane` | string |  | The pane to split. Defaults to the focused pane. |
-| `ratio` | number |  | Share of the space the existing pane keeps. Defaults to 0.5. |
 | `title` | string |  |  |
+| `focus` | boolean |  | Move the UI's focus to the new pane. |
 
 Returns: `PaneInfo`
 
@@ -318,8 +318,8 @@ List panes, optionally limited to a session, workspace or tab.
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
 | `session` | string |  |  |
-| `tab` | string |  |  |
 | `workspace` | string |  |  |
+| `tab` | string |  |  |
 
 Returns: `PaneListResult`
 
@@ -349,9 +349,9 @@ Set a pane's terminal size in rows and columns.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
-| `cols` | integer | yes |  |
 | `pane` | string | yes |  |
 | `rows` | integer | yes |  |
+| `cols` | integer | yes |  |
 
 Returns: `Empty`
 
@@ -361,9 +361,9 @@ Move the divider of the split that contains a pane.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
-| `delta` | number | yes | Added to the split's ratio. Positive grows the left or upper side. |
-| `direction` | any | yes | Which split to change: `right` moves a vertical divider, `down` a horizontal one. |
 | `pane` | string |  |  |
+| `direction` | any | yes | Which split to change: `right` moves a vertical divider, `down` a horizontal one. |
+| `delta` | number | yes | Added to the split's ratio. Positive grows the left or upper side. |
 
 Returns: `TabInfo`
 
@@ -384,10 +384,10 @@ Type text into a pane, optionally followed by Enter.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
-| `enter` | boolean |  | Press Enter after the text. |
 | `pane` | string |  |  |
-| `paste` | boolean |  | Wrap the text in bracketed-paste markers. Defaults to doing so when the program in the pane has asked for bracketed paste. |
 | `text` | string | yes |  |
+| `enter` | boolean |  | Press Enter after the text. |
+| `paste` | boolean |  | Wrap the text in bracketed-paste markers. Defaults to doing so when the program in the pane has asked for bracketed paste. |
 
 Returns: `WriteResult`
 
@@ -397,8 +397,8 @@ Press named keys in a pane.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
-| `keys` | array of string | yes | Key names such as `Enter`, `Escape`, `Tab`, `Up`, `C-c`, `M-x`, `F5`, or literal text. See `paddock_proto::keys`. |
 | `pane` | string |  |  |
+| `keys` | array of string | yes | Key names such as `Enter`, `Escape`, `Tab`, `Up`, `C-c`, `M-x`, `F5`, or literal text. See `paddock_proto::keys`. |
 
 Returns: `WriteResult`
 
@@ -408,8 +408,8 @@ Write raw bytes to a pane's terminal. What a UI sends for keystrokes.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
-| `data` | string | yes | Raw bytes for the pane's terminal, base64-encoded. |
 | `pane` | string | yes |  |
+| `data` | string | yes | Raw bytes for the pane's terminal, base64-encoded. |
 
 Returns: `WriteResult`
 
@@ -419,8 +419,8 @@ Type a shell command into a pane and press Enter.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
-| `command` | string | yes | A shell command line. It is typed into the pane followed by Enter. |
 | `pane` | string |  |  |
+| `command` | string | yes | A shell command line. It is typed into the pane followed by Enter. |
 
 Returns: `WriteResult`
 
@@ -430,8 +430,8 @@ Recent terminal output of a pane as plain text.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
-| `lines` | integer |  | How many lines from the end. Defaults to 100. |
 | `pane` | string |  |  |
+| `lines` | integer |  | How many lines from the end. Defaults to 100. |
 | `source` | any |  |  |
 
 Returns: `ReadResult`
@@ -453,11 +453,11 @@ Block until a line of the pane's output matches a regular expression.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
-| `include_existing` | boolean |  | Also accept a line that was already on screen. Off by default: only lines that appeared after the last command was sent to the pane with `pane.run`, `pane.send_text` (with `enter`) or `agent.prompt` count, or after this call started if there was none. That way a result left over from an earlier run is not mistaken for the new one. |
-| `lines` | integer |  | How many recent lines to search. Defaults to 200. |
 | `pane` | string |  |  |
 | `regex` | string | yes | Regular expression, matched against each unwrapped line. |
 | `timeout_ms` | integer |  | Defaults to 60000. 0 waits without limit. |
+| `lines` | integer |  | How many recent lines to search. Defaults to 200. |
+| `include_existing` | boolean |  | Also accept a line that was already on screen. Off by default: only lines that appeared after the last command was sent to the pane with `pane.run`, `pane.send_text` (with `enter`) or `agent.prompt` count, or after this call started if there was none. That way a result left over from an earlier run is not mistaken for the new one. |
 
 Returns: `WaitOutputResult`
 
@@ -467,12 +467,13 @@ Report an agent's state from a hook. Overrides detection until the next report o
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
+| `pane` | string |  |  |
+| `state` | `AgentState` | yes |  |
 | `agent` | string |  | Agent kind, if the reporter knows it. |
 | `message` | string |  |  |
-| `pane` | string |  |  |
-| `reporter_pid` | integer |  | Process id of the program making the call, when it runs inside the pane. A report holds for as long as the program in the pane's foreground stays the same. A reporter that is itself that program (`agent-ctl status set` typed at a prompt) is about to exit, so the daemon then ties the report to whatever has the foreground next. |
-| `state` | `AgentState` | yes |  |
 | `ttl_ms` | integer |  | Forget the report after this long and fall back to detection. |
+| `until_input` | boolean |  | Forget the report as soon as something is typed into the pane. For "blocked": agents have a hook for asking, but none for being answered. |
+| `reporter_pid` | integer |  | Process id of the program making the call, when it runs inside the pane. A report holds for as long as the program in the pane's foreground stays the same. A reporter that is itself that program (`agent-ctl status set` typed at a prompt) is about to exit, so the daemon then ties the report to whatever has the foreground next. |
 
 Returns: `StateInfo`
 
@@ -512,8 +513,8 @@ Export a workspace's arrangement to `layouts/<name>.json`.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
-| `name` | string | yes | Written to `layouts/<name>.json` in the config directory. |
 | `workspace` | string | yes |  |
+| `name` | string | yes | Written to `layouts/<name>.json` in the config directory. |
 
 Returns: `LayoutSaveResult`
 
@@ -523,9 +524,9 @@ Add a layout's tabs and panes to a workspace.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
+| `workspace` | string | yes | Workspace to add the layout's tabs to. |
 | `name` | string |  | Name of a file in `layouts/`, without `.json`. |
 | `spec` | `LayoutSpec` |  | Or the layout itself. |
-| `workspace` | string | yes | Workspace to add the layout's tabs to. |
 
 Returns: `WorkspaceInfo`
 
@@ -537,14 +538,14 @@ Launch a named agent CLI in a pane.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
+| `name` | string | yes | Unique name: lowercase letter, then up to 31 of `a-z 0-9 _ -`. |
+| `kind` | string | yes | A key of `agents.json` (`claude`, `codex`, `opencode`, `aider`, ...), or any label when `command` is given. |
+| `pane` | string |  | Pane to start in. Its shell must be idle at the prompt. Without it a new pane is split off `from_pane`. |
+| `from_pane` | string |  | Pane to split when `pane` is absent. Defaults to the focused pane. |
+| `split` | `Direction` |  | Direction of that split. Defaults to `right`. |
 | `args` | array of string |  | Extra arguments appended to the kind's launch command. |
 | `command` | string |  | Replaces the kind's launch command. |
 | `cwd` | string |  |  |
-| `from_pane` | string |  | Pane to split when `pane` is absent. Defaults to the focused pane. |
-| `kind` | string | yes | A key of `agents.json` (`claude`, `codex`, `opencode`, `aider`, ...), or any label when `command` is given. |
-| `name` | string | yes | Unique name: lowercase letter, then up to 31 of `a-z 0-9 _ -`. |
-| `pane` | string |  | Pane to start in. Its shell must be idle at the prompt. Without it a new pane is split off `from_pane`. |
-| `split` | `Direction` |  | Direction of that split. Defaults to `right`. |
 
 Returns: `AgentEntry`
 
@@ -576,12 +577,12 @@ Inject a prompt into an agent's terminal, optionally blocking until it leaves `w
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
 | `agent` | string | yes |  |
-| `force` | boolean |  | Inject even when the agent is blocked on a question. |
-| `submit` | boolean |  | Press Enter after pasting. On by default. |
 | `text` | string | yes | The instruction. It is pasted into the agent's terminal. |
-| `timeout_ms` | integer |  | Defaults to 600000 (ten minutes). 0 waits without limit. |
-| `until` | array of `AgentState` |  | States that end the wait. Defaults to `blocked`, `done` and `idle`. |
 | `wait` | boolean |  | Block until the agent stops working: it reaches one of `until`. |
+| `until` | array of `AgentState` |  | States that end the wait. Defaults to `blocked`, `done` and `idle`. |
+| `timeout_ms` | integer |  | Defaults to 600000 (ten minutes). 0 waits without limit. |
+| `submit` | boolean |  | Press Enter after pasting. On by default. |
+| `force` | boolean |  | Inject even when the agent is blocked on a question. |
 
 Returns: `AgentPromptResult`
 
@@ -604,8 +605,8 @@ Block until an agent reaches one of the given states.
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
 | `agent` | string | yes |  |
-| `timeout_ms` | integer |  | Defaults to 600000. 0 waits without limit. |
 | `until` | array of `AgentState` | yes | The wait ends when the agent is in any of these states. `done` and `idle` both mean "at rest" and each satisfies the other. |
+| `timeout_ms` | integer |  | Defaults to 600000. 0 waits without limit. |
 
 Returns: `WaitResult`
 
@@ -660,8 +661,8 @@ Turn this connection into an event stream. After the response, the daemon sends 
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
-| `panes` | array of string |  | Limit `state` and `output` events to these panes. |
 | `topics` | array of `Topic` |  | Defaults to `tree` and `state`. |
+| `panes` | array of string |  | Limit `state` and `output` events to these panes. |
 | `ui` | boolean |  | Set by interactive UIs. While one is attached, a pane that finishes in the focused tab goes straight to `idle` instead of `done`. |
 
 Returns: `SubscribeResult`
@@ -672,16 +673,16 @@ Sent as `{"jsonrpc":"2.0","method":"event","params":{...}}` after `events.subscr
 
 | Type | Fields | Description |
 | --- | --- | --- |
-| `tree.changed` | `reason`, `rev` | Something in the hierarchy changed: fetch `tree.get` again. |
+| `tree.changed` | `rev`, `reason` | Something in the hierarchy changed: fetch `tree.get` again. |
 | `focus.changed` | `focus` |  |
-| `pane.created` | `pane`, `session`, `tab`, `workspace` |  |
-| `pane.closed` | `pane`, `session`, `tab`, `workspace` |  |
-| `pane.exited` | `exit_code`, `pane` | The pane's process ended. The pane stays until it is closed. |
-| `pane.resized` | `cols`, `pane`, `rows` |  |
-| `pane.output` | `data`, `pane`, `seq` | Bytes the pane's program wrote, base64-encoded. `seq` increases by one per event for each pane. |
-| `pane.state_changed` | `agent`, `kind`, `new`, `old`, `pane`, `session`, `tab`, `workspace` |  |
-| `agent.detected` | `kind`, `name`, `pane` | Foreground process inspection recognised an agent CLI in a pane. |
-| `agent.exited` | `kind`, `name`, `pane` | The agent's process left the pane's foreground. |
+| `pane.created` | `pane`, `tab`, `workspace`, `session` |  |
+| `pane.closed` | `pane`, `tab`, `workspace`, `session` |  |
+| `pane.exited` | `pane`, `exit_code` | The pane's process ended. The pane stays until it is closed. |
+| `pane.resized` | `pane`, `rows`, `cols` |  |
+| `pane.output` | `pane`, `seq`, `data` | Bytes the pane's program wrote, base64-encoded. `seq` increases by one per event for each pane. |
+| `pane.state_changed` | `pane`, `tab`, `workspace`, `session`, `agent`, `kind`, `old`, `new` |  |
+| `agent.detected` | `pane`, `kind`, `name` | Foreground process inspection recognised an agent CLI in a pane. |
+| `agent.exited` | `pane`, `kind`, `name` | The agent's process left the pane's foreground. |
 | `config.reloaded` | `warnings` |  |
 | `events.lost` |  | This subscriber fell behind; the stream ends after this event. |
 | `server.shutdown` |  | The daemon is stopping. |

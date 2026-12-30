@@ -7,6 +7,7 @@
 //! Exit codes: 0 success, 1 error, 124 a wait timed out.
 
 mod cli;
+mod integration;
 mod render;
 
 use clap::Parser;
@@ -120,6 +121,11 @@ fn run(ctx: &Ctx, command: Command) -> Outcome {
         Command::Pane(c) => pane(ctx, c),
         Command::Agent(c) => agent(ctx, c),
         Command::Status(c) => status(ctx, c),
+        Command::Integration(c) => integration::run(ctx, c),
+        Command::Hook { kind } => {
+            integration::hook(ctx, &kind);
+            Ok(0)
+        }
         Command::Layout(c) => layout(ctx, c),
         Command::Config(c) => config(ctx, c),
         Command::Events { topics, panes } => events(ctx, topics, panes),
@@ -525,7 +531,7 @@ fn status(ctx: &Ctx, command: StatusCmd) -> Outcome {
         Some((ctx.existing().ok()?, pane))
     };
     match command {
-        StatusCmd::Set { state, pane, agent, message, ttl } => {
+        StatusCmd::Set { state, pane, agent, message, ttl, until_input } => {
             let explicit = pane.is_some();
             match reportable(pane) {
                 Some((mut client, pane)) => {
@@ -538,6 +544,7 @@ fn status(ctx: &Ctx, command: StatusCmd) -> Outcome {
                         agent,
                         message,
                         ttl_ms: ttl,
+                        until_input,
                         reporter_pid: inside.then(std::process::id),
                     })?;
                     ctx.show(&s, |s| s.state.to_string());

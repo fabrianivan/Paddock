@@ -64,6 +64,9 @@ pub fn render(dir: &Path) -> String {
     s.push_str(
         "- `detection.*` are milliseconds. Raise `rest_debounce_ms` if an agent flickers between working and done.\n",
     );
+    s.push_str("- `ui.copy_command`: a shell command that gets text selected with the mouse on stdin; `null` uses the terminal and the system clipboard.\n");
+    s.push_str("- `ui.notify`: `on` lists the states that notify when the agent is out of sight (`blocked`, `done`, `working`, `idle`), `method` is `desktop`, `bell` or `off`, and `command` runs as well, with `PADDOCK_TEXT` and `PADDOCK_STATE` in its environment.\n");
+    s.push_str("- `agent-ctl integration install claude` (or `codex`) makes that agent report its own state through its hooks. It edits the agent's settings file, so do it only when the user asks.\n");
     s.push_str("- Changes to `shell` and `scrollback_lines` apply to panes created afterwards.\n");
     s.push_str("- `restore`: what comes back when the daemon starts again after a stop, a crash or a reboot. With `enabled`, sessions, workspaces, tabs, splits, pane titles and directories are reopened with fresh shells. `agents: true` also starts named agents again (a new conversation each), and `commands: true` also reruns the commands of command panes. `agent-ctl server stop --force --forget` stops without keeping anything.\n\n");
 

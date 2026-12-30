@@ -37,6 +37,9 @@ pub struct Reported {
     /// the foreground program, binding waits: it is a one-off command about
     /// to exit, not the program the report is about.
     pub reporter: Option<u32>,
+    /// The pane's count of typed input when the report came, for a report
+    /// that ends at the next keystroke.
+    pub until_typed: Option<u64>,
 }
 
 /// Everything the engine knows about one pane.
@@ -112,6 +115,7 @@ impl Detect {
                     // is known right now may predate the reporter's start.
                     fg_pid: None,
                     reporter,
+                    until_typed: None,
                 });
                 self.last_process_poll = None;
                 if let Some(kind) = agent.filter(|k| !k.is_empty()) {
@@ -192,7 +196,10 @@ fn classify(pane: &Pane, d: &mut Detect, facts: &PaneFacts, cfg: &CfgState) -> R
 
     // 1. A report from the program.
     if let Some(reported) = &d.reported {
-        if reported.expires.is_some_and(|t| Instant::now() >= t) {
+        if reported.until_typed.is_some_and(|n| pane.typed.load(Ordering::Relaxed) != n) {
+            d.notes.push("something was typed, which ends the reported state".into());
+            d.reported = None;
+        } else if reported.expires.is_some_and(|t| Instant::now() >= t) {
             d.notes.push("the reported state expired (ttl)".into());
             d.reported = None;
         } else {

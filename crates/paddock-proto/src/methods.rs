@@ -532,6 +532,10 @@ pub struct PaneReportStateParams {
     /// Forget the report after this long and fall back to detection.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ttl_ms: Option<u64>,
+    /// Forget the report as soon as something is typed into the pane. For
+    /// "blocked": agents have a hook for asking, but none for being answered.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub until_input: bool,
     /// Process id of the program making the call, when it runs inside the
     /// pane. A report holds for as long as the program in the pane's
     /// foreground stays the same. A reporter that is itself that program

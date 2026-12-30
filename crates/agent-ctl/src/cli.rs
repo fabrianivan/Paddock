@@ -51,6 +51,13 @@ pub enum Command {
     /// Report this pane's state (for agent hooks)
     #[command(subcommand)]
     Status(StatusCmd),
+    /// Let an agent CLI report its own state, through its hooks
+    #[command(subcommand)]
+    Integration(IntegrationCmd),
+    /// Called by the hooks `integration install` writes; reads the hook's JSON
+    /// from stdin
+    #[command(hide = true)]
+    Hook { kind: String },
     /// Saved arrangements of tabs and panes
     #[command(subcommand)]
     Layout(LayoutCmd),
@@ -446,6 +453,9 @@ pub enum StatusCmd {
         /// Forget the report after this many milliseconds
         #[arg(long)]
         ttl: Option<u64>,
+        /// Forget the report as soon as something is typed into the pane
+        #[arg(long)]
+        until_input: bool,
     },
     /// Withdraw the report and go back to detection
     Clear {
@@ -468,6 +478,29 @@ pub enum StatusCmd {
         #[arg(long)]
         pane: Option<String>,
     },
+}
+
+#[derive(Subcommand)]
+pub enum IntegrationCmd {
+    /// Add paddock's hooks to the agent's own settings file. Everything else in
+    /// the file stays, and a copy of the old file is kept beside it
+    Install {
+        #[arg(value_enum)]
+        agent: HookAgent,
+    },
+    /// Take paddock's hooks out again
+    Uninstall {
+        #[arg(value_enum)]
+        agent: HookAgent,
+    },
+    /// Say where the hooks are installed
+    Status,
+}
+
+#[derive(Clone, Copy, ValueEnum, PartialEq, Eq, Debug)]
+pub enum HookAgent {
+    Claude,
+    Codex,
 }
 
 #[derive(Subcommand)]

@@ -312,10 +312,21 @@ fn draw_pane(app: &App, frame: &mut Frame, id: &str, area: Rect) {
     frame.render_widget(block, area);
 
     let view = scroll.map(|s| &s.view).or_else(|| app.views.get(id));
-    match view {
-        Some(view) => {
-            let screen = view.parser.screen();
+    let selection = app.selection.as_ref().filter(|s| s.pane == id && s.dragged);
+    match selection.map(|s| &s.screen).or_else(|| view.map(|v| v.parser.screen())) {
+        Some(screen) => {
             render_screen(screen, inner, frame.buffer_mut());
+            if let Some(selection) = selection {
+                for (row, y) in (inner.y..inner.bottom()).enumerate() {
+                    for (col, x) in (inner.x..inner.right()).enumerate() {
+                        if selection.contains((row as u16, col as u16)) {
+                            if let Some(cell) = frame.buffer_mut().cell_mut((x, y)) {
+                                cell.modifier.toggle(Modifier::REVERSED);
+                            }
+                        }
+                    }
+                }
+            }
             if focused && scroll.is_none() && !screen.hide_cursor() {
                 let (row, col) = screen.cursor_position();
                 if row < inner.height && col < inner.width {

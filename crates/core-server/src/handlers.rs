@@ -661,11 +661,17 @@ fn pane_wait_output(shared: &Arc<Shared>, p: PaneWaitOutputParams) -> Res<WaitOu
 
 fn pane_report_state(shared: &Arc<Shared>, p: PaneReportStateParams) -> Res<StateInfo> {
     let pane = shared.core.lock().unwrap().pane(p.pane.as_deref())?;
-    pane.detect.lock().unwrap().apply_report_from(
-        StatusReport::Set { state: p.state, agent: p.agent, message: p.message, ttl_ms: p.ttl_ms },
-        StateSource::Report,
-        p.reporter_pid,
-    );
+    {
+        let mut detect = pane.detect.lock().unwrap();
+        detect.apply_report_from(
+            StatusReport::Set { state: p.state, agent: p.agent, message: p.message, ttl_ms: p.ttl_ms },
+            StateSource::Report,
+            p.reporter_pid,
+        );
+        if let Some(reported) = detect.reported.as_mut().filter(|_| p.until_input) {
+            reported.until_typed = Some(pane.typed.load(Ordering::Relaxed));
+        }
+    }
     detect::tick(shared);
     let state = pane.detect.lock().unwrap().state.clone();
     Ok(state)

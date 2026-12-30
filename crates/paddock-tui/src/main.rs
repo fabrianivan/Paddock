@@ -8,6 +8,8 @@
 mod app;
 mod geometry;
 mod input;
+mod notify;
+mod select;
 mod theme;
 mod ui;
 mod view;
@@ -16,7 +18,10 @@ use app::{App, AppEvent};
 use clap::Parser;
 use paddock_client::{daemon, Client};
 use paddock_proto::*;
-use ratatui::crossterm::event::{DisableBracketedPaste, DisableMouseCapture, EnableBracketedPaste, EnableMouseCapture};
+use ratatui::crossterm::event::{
+    DisableBracketedPaste, DisableFocusChange, DisableMouseCapture, EnableBracketedPaste, EnableFocusChange,
+    EnableMouseCapture,
+};
 use ratatui::crossterm::execute;
 use ratatui::layout::Rect;
 use ratatui::DefaultTerminal;
@@ -110,12 +115,12 @@ fn start(args: Args) -> Result<Option<String>, Box<dyn std::error::Error>> {
     }
 
     let mut terminal = ratatui::try_init()?;
-    let _ = execute!(io::stdout(), EnableBracketedPaste);
+    let _ = execute!(io::stdout(), EnableBracketedPaste, EnableFocusChange);
     if mouse {
         let _ = execute!(io::stdout(), EnableMouseCapture);
     }
     let result = run(&mut terminal, &mut app, &rx);
-    let _ = execute!(io::stdout(), DisableMouseCapture, DisableBracketedPaste);
+    let _ = execute!(io::stdout(), DisableMouseCapture, DisableBracketedPaste, DisableFocusChange);
     ratatui::restore();
     result?;
     Ok(app.quit.take())

@@ -43,7 +43,7 @@ This is the method `pane.report_state` (and `pane.clear_state`). Inside a pane t
 
 ## How a report is treated
 
-- It holds until the next report, a `clear`, its `ttl`, or until the program that was in the foreground when it arrived is no longer in the foreground. A report therefore cannot outlive the agent that made it: when the agent exits back to the shell, the report is dropped.
+- It holds until the next report, a `clear`, its `ttl`, the next thing typed into the pane (only with `--until-input`), or until the program that was in the foreground when it arrived is no longer in the foreground. A report therefore cannot outlive the agent that made it: when the agent exits back to the shell, the report is dropped.
 - `agent-ctl status set` typed by hand at a shell prompt is itself the foreground program for a moment. The daemon knows that (the command sends its process id) and ties the report to the shell instead, so the badge stays until the next command runs in that pane.
 - `working` and `blocked` are shown as reported.
 - `done` is shown as `done` until someone looks at the pane, then as `idle`, the same as a `done` that paddock detected itself.
@@ -51,21 +51,30 @@ This is the method `pane.report_state` (and `pane.clear_state`). Inside a pane t
 
 `agent-ctl agent explain <pane>` shows the report in force and where it came from.
 
-## Sketch: hooks for Claude Code
+## Hooks for Claude Code and Codex
 
-**Not tested against Claude Code.** This is the shape such an integration takes; check the tool's own documentation for the hook names and the settings file before relying on it.
+`agent-ctl integration install claude` (or `codex`) writes one hook per event into the agent's settings file. Each runs `agent-ctl hook <kind>`, which reads the event from stdin and reports:
 
-```json
-{
-  "hooks": {
-    "UserPromptSubmit": [{ "hooks": [{ "type": "command", "command": "agent-ctl status set working --agent claude" }] }],
-    "PreToolUse":       [{ "hooks": [{ "type": "command", "command": "agent-ctl status set working --agent claude" }] }],
-    "Notification":     [{ "hooks": [{ "type": "command", "command": "agent-ctl status set blocked --agent claude" }] }],
-    "Stop":             [{ "hooks": [{ "type": "command", "command": "agent-ctl status set done --agent claude" }] }]
-  }
-}
+| Event | Report |
+| --- | --- |
+| `UserPromptSubmit`, `PreToolUse`, `PostToolUse`, `PostToolUseFailure` | `working`, for 20 seconds; then the screen decides until the next event |
+| `PermissionRequest` | `blocked`, with the tool and its command as the message, until something is typed |
+| `PreToolUse` of `AskUserQuestion` or `ExitPlanMode` | `blocked`, with the question |
+| `Notification` of a permission prompt or a dialog | `blocked`, with its text |
+| `Stop` | `done` |
+| `StopFailure` | `done`, with the error |
+| `SessionStart`, `Interrupt`, `SessionEnd` | withdraws the report |
+
+In `auto`, `dontAsk` and `bypassPermissions` mode a `PermissionRequest` is not reported, because the agent settles it by itself.
+
+The installed command is `[ -z "$PADDOCK_CTL" ] || "$PADDOCK_CTL" hook claude || true`. `PADDOCK_CTL` is set in every pane to the `agent-ctl` that belongs to the daemon, so the hooks need nothing on `PATH`, do nothing outside paddock, and never fail in the agent's face. Codex asks you to trust new hooks once: open `/hooks` in it.
+
+Another agent CLI with hooks can call `agent-ctl status set` directly:
+
+```sh
+agent-ctl status set blocked --until-input --agent mybot --message "Run the migration?"
 ```
 
-Outside paddock the command does nothing: with no `$PADDOCK_PANE_ID` it exits with code 0 without contacting or starting a daemon, so the same hooks are safe to keep when the agent runs elsewhere.
+Outside paddock that does nothing either: with no `$PADDOCK_PANE_ID` it exits with code 0 without contacting or starting a daemon.
 
 Without any hooks paddock still classifies the agent from its screen, using the rules for its kind in `agents.json`.

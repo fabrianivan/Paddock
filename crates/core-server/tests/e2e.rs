@@ -695,6 +695,7 @@ fn reports_over_the_socket_work_like_the_escape_sequence() {
             agent: None,
             message: message.map(str::to_string),
             ttl_ms,
+            until_input: false,
             reporter_pid: None,
         })
         .unwrap()
@@ -1234,6 +1235,7 @@ fn hooks_from_a_mod_run_on_matching_events() {
             agent: None,
             message: message.map(str::to_string),
             ttl_ms: None,
+            until_input: false,
             reporter_pid: None,
         })
         .unwrap();
@@ -1321,6 +1323,7 @@ fn a_javascript_mod_runs_its_functions() {
         agent: None,
         message: Some("ok to push?".into()),
         ttl_ms: None,
+        until_input: false,
         reporter_pid: None,
     })
     .unwrap();
@@ -1405,4 +1408,33 @@ fn malformed_requests_get_json_rpc_errors() {
     assert_eq!((pong["id"].as_i64(), pong["result"]["pong"].as_bool()), (Some(3), Some(true)));
     let schema = exchange(r#"{"jsonrpc":"2.0","id":4,"method":"api.schema"}"#);
     assert_eq!(schema["result"]["methods"].as_array().unwrap().len(), METHOD_NAMES.len());
+}
+
+#[test]
+fn a_blocked_report_can_end_when_the_user_answers() {
+    let daemon = Daemon::start("answer");
+    let (_, pane) = daemon.workspace("demo");
+    // Something that runs on while the report is made, like an agent does.
+    daemon.run(&pane, "cat");
+    wait_until("cat to run", 10_000, || daemon.pane(&pane).state.state == AgentState::Working);
+    let report = |until_input| PaneReportStateParams {
+        pane: Some(pane.clone()),
+        state: AgentState::Blocked,
+        agent: None,
+        message: Some("Bash: npm test".into()),
+        ttl_ms: None,
+        until_input,
+        reporter_pid: None,
+    };
+    let mut c = daemon.client();
+    c.call::<PaneReportState>(&report(true)).unwrap();
+    std::thread::sleep(Duration::from_millis(500));
+    assert_eq!(daemon.pane(&pane).state.state, AgentState::Blocked, "it holds until then");
+    daemon.run(&pane, "yes");
+    wait_until("the answer to end the report", 5_000, || daemon.pane(&pane).state.state == AgentState::Working);
+
+    c.call::<PaneReportState>(&report(false)).unwrap();
+    daemon.run(&pane, "yes");
+    std::thread::sleep(Duration::from_millis(500));
+    assert_eq!(daemon.pane(&pane).state.state, AgentState::Blocked, "an ordinary report outlives typing");
 }

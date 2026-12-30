@@ -112,16 +112,57 @@ impl Default for DetectionConfig {
 #[derive(Serialize, Deserialize, JsonSchema, Debug, Clone, PartialEq)]
 #[serde(deny_unknown_fields, default)]
 pub struct UiConfig {
-    /// Click to focus, wheel to scroll. Hold shift to select text natively.
+    /// Click to focus, wheel to scroll, drag to copy. Hold shift for the
+    /// terminal's own selection.
     pub mouse: bool,
     pub status_bar: bool,
+    /// Shell command that takes copied text on stdin. `null` copies through
+    /// the terminal and the system clipboard.
+    pub copy_command: Option<String>,
+    pub notify: NotifyConfig,
     pub sidebar: SidebarConfig,
 }
 
 impl Default for UiConfig {
     fn default() -> Self {
-        UiConfig { mouse: true, status_bar: true, sidebar: SidebarConfig::default() }
+        UiConfig {
+            mouse: true,
+            status_bar: true,
+            copy_command: None,
+            notify: NotifyConfig::default(),
+            sidebar: SidebarConfig::default(),
+        }
     }
+}
+
+/// Notices about agents that are out of sight: in another tab, or with the
+/// terminal window in the background.
+#[derive(Serialize, Deserialize, JsonSchema, Debug, Clone, PartialEq)]
+#[serde(deny_unknown_fields, default)]
+pub struct NotifyConfig {
+    /// States worth a notice.
+    pub on: Vec<AgentState>,
+    pub method: NotifyMethod,
+    /// Shell command to run as well, with `PADDOCK_TEXT` and `PADDOCK_STATE`
+    /// in its environment.
+    pub command: Option<String>,
+}
+
+impl Default for NotifyConfig {
+    fn default() -> Self {
+        NotifyConfig { on: vec![AgentState::Blocked, AgentState::Done], method: NotifyMethod::Desktop, command: None }
+    }
+}
+
+#[derive(Serialize, Deserialize, JsonSchema, Debug, Clone, Copy, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+pub enum NotifyMethod {
+    /// Ask the terminal for a desktop notification (OSC 9: iTerm2, Ghostty,
+    /// WezTerm, kitty) and ring its bell.
+    Desktop,
+    /// Ring the terminal's bell only.
+    Bell,
+    Off,
 }
 
 #[derive(Serialize, Deserialize, JsonSchema, Debug, Clone, PartialEq)]
@@ -191,6 +232,7 @@ impl Default for Keybindings {
 /// with arguments, a shell command or a raw JSON-RPC call, or `null`.
 #[derive(Serialize, Deserialize, JsonSchema, Debug, Clone, PartialEq)]
 #[serde(untagged)]
+#[allow(clippy::large_enum_variant)]
 pub enum Binding {
     /// Name of a built-in action, such as `pane.split_right`.
     Action(String),

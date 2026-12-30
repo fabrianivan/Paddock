@@ -43,6 +43,9 @@ pub mod env {
     /// Optional: set by a wrapper script to tell the daemon which agent kind
     /// runs in the pane when the process name does not give it away.
     pub const AGENT: &str = "PADDOCK_AGENT";
+    /// Path of the `agent-ctl` that belongs to the daemon, set in every pane.
+    /// Agent hooks run it, so they need no `PATH` entry.
+    pub const CTL: &str = "PADDOCK_CTL";
     /// Overrides the config directory (default `~/.config/paddock`).
     pub const CONFIG_DIR: &str = "PADDOCK_CONFIG_DIR";
     /// Overrides the directory for runtime state (log, saved layout).

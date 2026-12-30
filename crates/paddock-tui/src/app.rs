@@ -6,13 +6,15 @@
 
 use crate::geometry::{self, Side};
 use crate::input;
+use crate::notify;
+use crate::select::{self, Clicks, Selection};
 use crate::theme::Palette;
 use crate::view::PaneView;
 use base64::Engine as _;
 use paddock_client::{Client, ClientError};
 use paddock_config::{parse_key, parse_sequence, Binding, CustomBinding, Key, Loaded, SidebarCommand};
 use paddock_proto::*;
-use ratatui::crossterm::event::{Event as TermEvent, KeyEvent, MouseButton, MouseEvent, MouseEventKind};
+use ratatui::crossterm::event::{Event as TermEvent, KeyEvent, KeyModifiers, MouseButton, MouseEvent, MouseEventKind};
 use ratatui::layout::Rect;
 use serde_json::{json, Value};
 use std::collections::HashMap;
@@ -116,6 +118,11 @@ pub struct App {
     pub sidebar_visible: bool,
     pub message: Option<(String, bool, Instant)>,
     pub regions: Regions,
+    pub selection: Option<Selection>,
+    clicks: Clicks,
+    /// Whether the terminal window has the focus. Terminals that do not say
+    /// are taken to have it.
+    terminal_focused: bool,
     pub mods: Arc<Mutex<ModSections>>,
     need_tree: bool,
     pub dirty: bool,
@@ -168,6 +175,9 @@ impl App {
             zoomed: None,
             message: None,
             regions: Regions::default(),
+            selection: None,
+            clicks: Clicks::default(),
+            terminal_focused: true,
             mods,
             need_tree: true,
             dirty: true,
@@ -267,11 +277,33 @@ impl App {
                 if self.zoomed.as_deref().is_some_and(|z| !alive.contains(z)) {
                     self.zoomed = None;
                 }
+                if self.selection.as_ref().is_some_and(|s| !alive.contains(s.pane.as_str())) {
+                    self.selection = None;
+                }
+                let before = notify::states(&self.tree);
                 self.tree = tree;
+                self.notify(&before);
                 self.mods.lock().unwrap().context = self.context();
                 self.dirty = true;
             }
             Err(e) => self.quit = Some(format!("lost the daemon: {e}")),
+        }
+    }
+
+    fn notify(&mut self, before: &HashMap<String, AgentState>) {
+        let config = self.cfg.config.ui.notify.clone();
+        let in_tab: Vec<String> =
+            self.focused_tab().map(|t| t.panes.iter().map(|p| p.id.clone()).collect()).unwrap_or_default();
+        let on_screen: Vec<String> = match &self.zoomed {
+            Some(pane) if in_tab.contains(pane) => vec![pane.clone()],
+            _ => in_tab,
+        };
+        for notice in notify::news(before, &self.tree, &on_screen, self.terminal_focused, &config) {
+            if let Err(e) = notify::send(&notice, &config) {
+                self.error(e);
+            } else {
+                self.info(notice.text);
+            }
         }
     }
 
@@ -378,8 +410,12 @@ impl App {
             TermEvent::Key(key) => self.on_key(key),
             TermEvent::Paste(text) => self.on_paste(text),
             TermEvent::Mouse(mouse) => self.on_mouse(mouse),
-            TermEvent::Resize(_, _) => self.dirty = true,
-            _ => {}
+            TermEvent::Resize(_, _) => {
+                self.selection = None;
+                self.dirty = true;
+            }
+            TermEvent::FocusGained => self.terminal_focused = true,
+            TermEvent::FocusLost => self.terminal_focused = false,
         }
     }
 
@@ -410,6 +446,9 @@ impl App {
 
     fn on_key(&mut self, event: KeyEvent) {
         let Some(key) = input::to_key(&event) else { return };
+        if self.selection.take().is_some() {
+            self.dirty = true;
+        }
         match &mut self.mode {
             Mode::Normal => self.key_normal(key),
             Mode::Sidebar { .. } => self.key_sidebar(key),
@@ -772,6 +811,18 @@ impl App {
             return;
         }
         let (x, y) = (event.column, event.row);
+        if self.selection.is_some() {
+            match event.kind {
+                MouseEventKind::Drag(MouseButton::Left) => self.extend_selection(x, y),
+                MouseEventKind::Up(MouseButton::Left) => self.finish_selection(),
+                // The wheel would move the text away from under the drag.
+                _ => {}
+            }
+            if !matches!(event.kind, MouseEventKind::Down(_)) {
+                return;
+            }
+            self.selection = None;
+        }
         let inside = |r: &Rect| x >= r.x && x < r.right() && y >= r.y && y < r.bottom();
         let pressed = matches!(event.kind, MouseEventKind::Down(MouseButton::Left));
 
@@ -808,11 +859,21 @@ impl App {
             })
             .unwrap_or((false, false));
         let focused = self.focused_pane().as_deref() == Some(pane.as_str());
+        // A program that uses the mouse gets it; alt takes it back.
+        let selects = in_inner && (!reports_mouse || event.modifiers.contains(KeyModifiers::ALT));
 
         match event.kind {
-            MouseEventKind::Down(MouseButton::Left) if !focused => {
-                self.mode = Mode::Normal;
-                self.go(Target::Pane(pane));
+            MouseEventKind::Down(MouseButton::Left) if !focused || selects => {
+                let scrolled_here = matches!(&self.mode, Mode::Scroll(s) if s.pane == pane);
+                if !scrolled_here {
+                    self.mode = Mode::Normal;
+                }
+                if !focused {
+                    self.go(Target::Pane(pane.clone()));
+                }
+                if selects {
+                    self.start_selection(pane, x, y, x - inner.x, y - inner.y);
+                }
             }
             MouseEventKind::ScrollUp | MouseEventKind::ScrollDown if !reports_mouse => {
                 let up = event.kind == MouseEventKind::ScrollUp;
@@ -832,6 +893,52 @@ impl App {
                 }
             }
             _ => {}
+        }
+    }
+
+    fn start_selection(&mut self, pane: String, x: u16, y: u16, col: u16, row: u16) {
+        let view = match &self.mode {
+            Mode::Scroll(s) if s.pane == pane => Some(&s.view),
+            _ => self.views.get(&pane),
+        };
+        let Some(screen) = view.map(|v| v.parser.screen().clone()) else { return };
+        let mut selection = Selection::new(pane, screen, (row, col));
+        match self.clicks.press(x, y) {
+            2 => selection.word(),
+            3 => selection.line(),
+            _ => {}
+        }
+        self.selection = Some(selection);
+        self.dirty = true;
+    }
+
+    fn extend_selection(&mut self, x: u16, y: u16) {
+        let Some(selection) = &mut self.selection else { return };
+        let Some((_, rect)) = self.regions.panes.iter().find(|(id, _)| *id == selection.pane) else { return };
+        // Outside the pane the selection stops at its edge.
+        let (rows, cols) = selection.screen.size();
+        let col = x.saturating_sub(rect.x + 1).min(cols.min(rect.width.saturating_sub(2)).saturating_sub(1));
+        let row = y.saturating_sub(rect.y + 1).min(rows.min(rect.height.saturating_sub(2)).saturating_sub(1));
+        selection.drag_to((row, col));
+        self.dirty = true;
+    }
+
+    fn finish_selection(&mut self) {
+        let Some(selection) = self.selection.take() else { return };
+        self.dirty = true;
+        if !selection.dragged {
+            return;
+        }
+        let text = selection.text();
+        if text.trim().is_empty() {
+            return;
+        }
+        match select::copy(&text, self.cfg.config.ui.copy_command.as_deref()) {
+            Ok(()) => match text.lines().count() {
+                1 => self.info(format!("copied {} characters", text.chars().count())),
+                lines => self.info(format!("copied {lines} lines")),
+            },
+            Err(e) => self.error(format!("copy: {e}")),
         }
     }
 
