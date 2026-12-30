@@ -16,7 +16,7 @@ Everything is written in Rust. The UI uses Ratatui.
 
 You need:
 
-- **Rust 1.88 or newer**, installed with [rustup](https://rustup.rs). 1.88 is the oldest version the dependencies accept; paddock itself has only been built with 1.97.0. So `rust-toolchain.toml` names that version, and with rustup cargo fetches it by itself the first time you build here.
+- **Rust 1.88 or newer**, installed with [rustup](https://rustup.rs). 1.88 is the oldest version the dependencies accept; paddock itself is only built with 1.97.0. So `rust-toolchain.toml` names that version, and with rustup cargo fetches it by itself the first time you build here.
 - **A C linker.** On macOS that is the Xcode Command Line Tools: `xcode-select --install`. On Linux, `gcc` or `clang` from your distribution.
 - Nothing else to build. To run, paddock needs `git` for worktrees, and Node.js only if you write JavaScript mods.
 
@@ -195,10 +195,12 @@ Run and seen working on Linux (x86-64):
 - The real Claude Code (2.1.358) in a pane, talking to a stand-in for its server: with the hooks installed its state went from working to blocked with the command it asked about, to working on approval, to done. Its working line and permission question also match the built-in screen rules.
 - Copying with the mouse (drag, double and triple click, scrolled back) and the notification sequences, in the UI under tmux.
 
+Run by GitHub at every push ([ci.yml](.github/workflows/ci.yml)): the build and the tests on Linux and on macOS (Apple silicon), and a compile check on Windows.
+
 Written but not run:
 
-- **macOS beyond the build.** `cargo build --release` is reported to work on a Mac (December 27, 2026), but the tests and the UI have not been run there. The code a Mac uses (process inspection through `ps`, working directories through `lsof`) was compiled and passes the test suite on Linux with the Linux-only branches switched off and the temp folder behind a symlink, as macOS has it. Its `ps` invocation was written against the BSD `ps` rules, so a first run on macOS may still turn up something. `.github/workflows/ci.yml` builds and tests on macOS as soon as the code is on GitHub. One thing is Linux only by design: naming an agent's kind through `PADDOCK_AGENT` in a program's environment, because another process's environment is only readable through `/proc`.
-- **Windows.** The named-pipe transport and the detached start are written, but nothing was compiled for Windows. Detecting the foreground process is not implemented there, so on Windows only reports and screen rules would set a state.
+- **The UI on macOS.** The tests run there, but nobody has written down using the UI in Terminal.app, iTerm2 or Ghostty. One thing is Linux only by design: naming an agent's kind through `PADDOCK_AGENT` in a program's environment, because another process's environment is only readable through `/proc`.
+- **Windows.** It compiles, and nothing was run. Detecting the foreground process is not implemented there, so on Windows only reports and screen rules would set a state.
 - **Codex and the other agent CLIs.** The Codex hooks follow its documentation and were not run in Codex. The screen rules for everything but Claude Code were written from how those tools look, and tested only against a stand-in agent. Expect to adjust `agents.json`; `agent-ctl agent explain` shows what a pane's rules saw.
 - **Desktop notifications and the clipboard in each terminal app.** The sequences are the documented ones; how a given terminal shows them, and `pbcopy` on macOS, were not seen.
 

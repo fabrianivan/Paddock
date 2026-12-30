@@ -235,6 +235,14 @@ fn processes_survive_the_client_and_can_be_reattached() {
     let (_, pane) = daemon.workspace("demo");
     daemon.run(&pane, "i=0; while true; do i=$((i+1)); echo tick-$i; sleep 0.1; done");
 
+    let last_tick = |text: &str| -> u32 {
+        text.split("tick-")
+            .skip(1)
+            .filter_map(|rest| rest.chars().take_while(char::is_ascii_digit).collect::<String>().parse().ok())
+            .max()
+            .unwrap_or(0)
+    };
+
     // A UI attaches: it subscribes to output, then asks for a snapshot.
     let (_, mut events) =
         daemon.client().subscribe(SubscribeParams { topics: vec![Topic::Output], panes: None, ui: true }).unwrap();
@@ -267,15 +275,9 @@ fn processes_survive_the_client_and_can_be_reattached() {
         .unwrap();
     let painted = String::from_utf8_lossy(&base64::engine::general_purpose::STANDARD.decode(&snapshot.data).unwrap())
         .into_owned();
-    let last_tick = |text: &str| -> u32 {
-        text.split("tick-")
-            .skip(1)
-            .filter_map(|rest| rest.chars().take_while(char::is_ascii_digit).collect::<String>().parse().ok())
-            .max()
-            .unwrap_or(0)
-    };
     let at_reattach = last_tick(&painted);
-    assert!(at_reattach >= 8, "the loop kept running while detached (saw tick-{at_reattach})");
+    let at_detach = last_tick(&seen);
+    assert!(at_reattach >= at_detach + 2, "the loop ran on while detached (tick-{at_detach} to tick-{at_reattach})");
     let mut live = String::new();
     let mut first_seq = None;
     while last_tick(&live) < at_reattach + 2 {
@@ -752,7 +754,8 @@ fn screen_rules_read_an_agent_that_reports_nothing() {
     assert_eq!(explain.state.rule.as_deref(), Some("permission"));
     assert!(explain.region.iter().any(|l| l.contains("Do you want to proceed? (wipe the disk)")));
     assert!(explain.notes.iter().any(|n| n.contains("screen rule `permission`")));
-    assert_eq!(explain.foreground.unwrap().name, "python3");
+    // The program behind macOS's python3 calls itself `Python`.
+    assert!(explain.foreground.unwrap().name.to_lowercase().starts_with("python"));
 }
 
 #[test]

@@ -1,5 +1,4 @@
-# Builds and tests on Linux and macOS. It runs once the repository is on
-# GitHub; until then nothing here is used.
+# Builds and tests on Linux and macOS, and checks that it compiles on Windows.
 name: ci
 
 on:
