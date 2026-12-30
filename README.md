@@ -36,7 +36,7 @@ If the build fails:
 | `linker cc not found`, or `xcrun: error: invalid active developer path` | No C linker | macOS: `xcode-select --install` |
 | `cargo: command not found` | Rust is not installed | Install rustup, open a new terminal, build again |
 
-Anything else is a fault in paddock. It has been built on Linux only so far, so on macOS the first lines of the error are exactly what is needed to fix it.
+Anything else is a fault in paddock. The first lines of the error are what is needed to fix it.
 
 ## Quick start
 

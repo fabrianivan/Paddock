@@ -104,7 +104,7 @@ Hooks, key bindings with `run`, and sidebar commands execute what the config fil
 
 ## Open items
 
-- macOS: build and run it there. The macOS code path is covered on Linux only.
+- macOS: use the UI there. The build and the tests run on macOS in CI.
 - Windows: compile and test; foreground-process inspection; pipe permissions.
 - Check the built-in screen rules against signed-in agent CLIs.
 - Restore a pane's scrollback after a daemon restart.
