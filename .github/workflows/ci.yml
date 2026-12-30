@@ -21,10 +21,10 @@ jobs:
       - name: Build
         run: cargo build --workspace --all-targets --locked
       - name: Test
-        run: cargo test --workspace --locked
+        run: cargo test --workspace --locked --no-fail-fast
       - name: Test with ps-based process inspection (the macOS code path)
         if: runner.os == 'Linux'
-        run: cargo test --workspace --locked
+        run: cargo test --workspace --locked --no-fail-fast
         env:
           PADDOCK_PROCINFO: ps
 

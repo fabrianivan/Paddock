@@ -29,6 +29,9 @@ use std::time::{Duration, Instant};
 pub struct Reported {
     pub info: StateInfo,
     pub expires: Option<Instant>,
+    /// When it arrived. A look at the foreground process that began earlier
+    /// says nothing about it.
+    pub made: Instant,
     /// The foreground process the report is tied to. The report is dropped
     /// when a different process takes the foreground, so a state reported by
     /// an agent does not outlive the agent.
@@ -111,6 +114,7 @@ impl Detect {
                 self.reported = Some(Reported {
                     info: StateInfo { state, source, rule: None, message, since_ms: paddock_proto::now_ms() },
                     expires: ttl_ms.map(|ms| Instant::now() + Duration::from_millis(ms)),
+                    made: Instant::now(),
                     // Bound at the next look at the foreground process: what
                     // is known right now may predate the reporter's start.
                     fg_pid: None,
@@ -368,6 +372,7 @@ fn inspect_process(
     pgid: i32,
     pid: Option<u32>,
     is_shell: bool,
+    looked: Instant,
     cfg: &CfgState,
     events: &mut Vec<Event>,
 ) {
@@ -376,8 +381,10 @@ fn inspect_process(
     let at_prompt = is_shell && pid.is_some_and(|p| p as i32 == pgid);
     d.shell_idle = Some(at_prompt);
 
-    // A report belongs to the program that made it.
-    if let Some(reported) = &mut d.reported {
+    // A report belongs to the program that made it. Listing processes takes
+    // a while (`ps` on macOS), and one that was under way when the report came
+    // may still show the program before.
+    if let Some(reported) = d.reported.as_mut().filter(|r| looked >= r.made) {
         let current = leader.as_ref().map(|p| p.pid);
         match reported.fg_pid {
             // The reporter is the foreground program: a command typed at
@@ -506,8 +513,10 @@ pub fn tick(shared: &Arc<Shared>) {
 
         let mut d = pane.detect.lock().unwrap();
         if alive {
-            if let (Some(table), Some((_, pgid))) = (&table, due.iter().find(|(idx, _)| *idx == i)) {
-                inspect_process(pane, &mut d, table, *pgid, pid, is_shell, &cfg, &mut events);
+            // Two passes can overlap; the later look at the processes wins.
+            let newest = d.last_process_poll.is_none_or(|t| now >= t);
+            if let (Some(table), Some((_, pgid)), true) = (&table, due.iter().find(|(idx, _)| *idx == i), newest) {
+                inspect_process(pane, &mut d, table, *pgid, pid, is_shell, now, &cfg, &mut events);
                 d.last_process_poll = Some(now);
             }
         } else if let Some(agent) = d.agent.as_mut().filter(|a| a.running) {
