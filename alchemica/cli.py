@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import os
 import secrets
 import shutil
 import sys
@@ -185,7 +186,9 @@ def setup(
     if ((folder / "alchemica.toml").exists() or (folder / ".env").exists()) and not force:
         if not typer.confirm(f"alchemica.toml or .env already exist in {folder}. Replace them?", default=False):
             raise typer.Exit(1)
-    a = w.Answers()
+    from .paddock import find_agent_ctl
+
+    a = w.Answers(paddock=os.name == "posix" and find_agent_ctl() is not None)
     client = w.make_client()
     typer.secho("⚗ alchemica setup: your tokens stay on this computer, in .env (readable only by you).", bold=True)
 
@@ -354,6 +357,12 @@ def doctor(
     async def check() -> None:
         from .connections import Connections
 
+        if s.sandbox.mode == "paddock":
+            from .paddock import problems
+
+            good, detail = await problems(s)
+            line(good, "paddock", detail)
+
         conn = Connections(s)
         try:
             for ws in s.workspaces:
@@ -516,6 +525,22 @@ def worker(config: Path | None = CONFIG_OPT) -> None:
             await rt.aclose()
 
     asyncio.run(go())
+
+
+@app.command()
+def watch(config: Path | None = CONFIG_OPT) -> None:
+    """Open paddock, where every job has a workspace: watch it, answer it, approve it."""
+    from .paddock import find_agent_ctl
+
+    s = load_settings(config)
+    ctl = find_agent_ctl(s.sandbox.agent_ctl)
+    ui = Path(ctl).with_name("paddock") if ctl else None
+    if ui is None or not ui.exists():
+        typer.secho("paddock isn't installed: run ./install.sh in alchemica's folder.", fg="red")
+        raise typer.Exit(1)
+    if s.sandbox.mode != "paddock":
+        typer.secho('Jobs don\'t run in paddock yet: set [sandbox] mode = "paddock" in alchemica.toml.', fg="yellow")
+    os.execv(ui, [str(ui)])
 
 
 @app.command("llm-proxy")

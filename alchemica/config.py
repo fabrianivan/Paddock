@@ -388,12 +388,14 @@ class SandboxConfig:
     """Where agent runs, tests and steps execute.
 
     "local": directly on this machine (personal mode).
+    "paddock": the same, but each job in its own paddock workspace: watch and answer it there.
     "docker": one locked-down container per job, with no secrets inside. Required in group mode.
     """
 
     mode: str = "local"
     image: str = "alchemica-runner:latest"
     docker: str = "docker"  # the docker CLI
+    agent_ctl: str = "agent-ctl"  # paddock's CLI, for mode = "paddock"
     # "per-job": each job gets its own `--internal` network that only the two proxies join, so jobs
     # can't reach each other. A network name instead: one shared internal network (jobs CAN reach
     # each other; only for a single person's own machine).
@@ -510,6 +512,9 @@ class Settings:
 # ---- loading -------------------------------------------------------------------------------
 
 
+DOTENV_KEYS: set[str] = set()  # set from .env, so kept out of anything that isn't alchemica itself
+
+
 def load_dotenv(path: Path) -> None:
     """Minimal .env loader: KEY=VALUE lines; existing environment variables win."""
     if not path.is_file():
@@ -523,7 +528,9 @@ def load_dotenv(path: Path) -> None:
         value = value.strip()
         if len(value) >= 2 and value[0] == value[-1] and value[0] in "\"'":
             value = value[1:-1]
-        os.environ.setdefault(key, value)
+        if key not in os.environ:
+            os.environ[key] = value
+            DOTENV_KEYS.add(key)
 
 
 def _find_config() -> Path | None:
@@ -738,6 +745,7 @@ def load_settings(config_path: str | Path | None = None) -> Settings:
         mode=_env("ALCHEMICA_SANDBOX", default=sb.get("mode", "local")),
         image=sb.get("image", "alchemica-runner:latest"),
         docker=sb.get("docker", "docker"),
+        agent_ctl=sb.get("agent_ctl", "agent-ctl"),
         network=sb.get("network", "per-job"),
         llm_proxy_container=sb.get("llm_proxy_container", "alchemica-llm-proxy"),
         egress_proxy_container=sb.get("egress_proxy_container", "alchemica-egress-proxy"),

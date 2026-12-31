@@ -105,7 +105,9 @@ repos = ["web-app"]
 
 # ---- where agent runs, tests and steps execute -----------------------------------------
 [sandbox]
-mode = "local"                    # "docker" in group mode: one locked-down container per job
+mode = "local"                    # "paddock": each job in its own paddock workspace, to watch and answer
+                                  # "docker" in group mode: one locked-down container per job
+# agent_ctl = "agent-ctl"            # paddock's command line, if it isn't on PATH
 # image = "alchemica-runner:latest"   # build: docker build -f deploy/runner.Dockerfile -t alchemica-runner .
 # network = "per-job"                # each job gets its own --internal network that only the two
                                       # proxies join (a network name instead = one shared network;

@@ -96,6 +96,7 @@ class JobManager:
         self._last_prune = 0.0
         self._closing = False
         self._deliver_task: asyncio.Task[None] | None = None
+        self._typed_task: asyncio.Task[None] | None = None
 
     # ---- lifecycle -----------------------------------------------------------------------
     async def start(self) -> None:
@@ -113,6 +114,8 @@ class JobManager:
         await self._sweep()  # nothing is running yet: anything left in Docker is from before the restart
         self._prune_audit()
         self._deliver_task = asyncio.create_task(self._deliver_loop(), name="alchemica-notify")  # inline: we send too
+        if hasattr(self.sandbox, "typed"):
+            self._typed_task = asyncio.create_task(self._typed_loop(), name="alchemica-panes")
         for job in self.store.active_jobs():
             if job["status"] == "queued":
                 self._spawn(job["id"], self._run_full)
@@ -124,6 +127,9 @@ class JobManager:
         if self._deliver_task:
             self._deliver_task.cancel()
             await asyncio.gather(self._deliver_task, return_exceptions=True)
+        if self._typed_task:
+            self._typed_task.cancel()
+            await asyncio.gather(self._typed_task, return_exceptions=True)
         if self._tail_task:
             self._tail_task.cancel()
             await asyncio.gather(self._tail_task, return_exceptions=True)
@@ -240,6 +246,20 @@ class JobManager:
             # messages waiting for their channel's turn go out about a second apart, not every 5 s
             await asyncio.sleep(1.2 if self.notifier.paced else every)
 
+    async def _typed_loop(self) -> None:
+        """Paddock: what someone types in a job's pane does what the same button in the dashboard does."""
+        async for jid, action, text in self.sandbox.typed():  # type: ignore[attr-defined]
+            try:
+                if action == "message":
+                    await self.follow_up(jid, text)
+                elif action in ("approve", "cancel", "retry"):
+                    await getattr(self, action)(jid)
+            except PipelineError as e:
+                self.sandbox.reply(jid, str(e))  # type: ignore[attr-defined]
+            except Exception as e:  # noqa: BLE001 - one bad line mustn't end the loop
+                log.exception("%s typed in the pane of job %s", action, jid)
+                self.sandbox.reply(jid, f"That didn't work: {e}")  # type: ignore[attr-defined]
+
     def _prune_audit(self) -> None:
         """Drop audit entries older than [audit] retention_days (0 = keep forever)."""
         self._last_prune = time.time()
@@ -314,6 +334,11 @@ class JobManager:
     async def emit(self, jid: str, type_: str, data: dict[str, Any]) -> None:
         ev = self.store.add_event(jid, type_, data)
         self._publish(jid, {"kind": "event", "event": ev})
+        if hasattr(self.sandbox, "event"):
+            try:  # a job's paddock pane shows its progress too
+                self.sandbox.event(jid, type_, data)
+            except OSError:
+                log.exception("telling the pane of job %s", jid)
         if type_ == "status" and data.get("status") in JOB_EVENTS and not data.get("unchanged"):
             try:  # a message about it goes to the outbox; workers send it
                 job = self.store.get_job(jid)

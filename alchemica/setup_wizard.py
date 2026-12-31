@@ -169,6 +169,7 @@ class Answers:
     anthropic_key: str = ""
     max_budget_usd: float = 3.0
     monthly_usd: float = 50.0
+    paddock: bool = False  # paddock is installed: run each job in a workspace of its own there
 
 
 def _s(value: str) -> str:
@@ -193,7 +194,8 @@ def render_toml(a: Answers) -> str:
         "max_concurrent_jobs = 2",
         "",
         "[sandbox]",
-        'mode = "local"                     # jobs run on this computer, in their own git worktrees',
+        ('mode = "paddock"                   # each job in its own paddock workspace (run `paddock` to watch and answer it)' if a.paddock
+         else 'mode = "local"                     # jobs run on this computer, in their own git worktrees'),
         "",
         "[budgets]",
         f"person_monthly_usd = {a.monthly_usd:g}         # 0 = no monthly limit",

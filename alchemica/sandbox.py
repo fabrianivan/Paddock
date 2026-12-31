@@ -345,4 +345,10 @@ class DockerSandbox:
 def make_sandbox(settings: Settings, store: Store, backend_factory: Callable[[], AgentBackend]) -> Sandbox:
     if settings.sandbox.mode == "docker":
         return DockerSandbox(settings, store)
+    if settings.sandbox.mode == "paddock":
+        from .paddock import PaddockSandbox
+
+        return PaddockSandbox(settings)
+    if settings.sandbox.mode != "local":
+        raise ValueError(f'[sandbox] mode is "local", "paddock" or "docker", not {settings.sandbox.mode!r}.')
     return LocalSandbox(backend_factory)

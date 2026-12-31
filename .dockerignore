@@ -17,3 +17,5 @@ web/test-results
 web/playwright-report
 alchemica/static/app
 desktop
+paddock
+install.sh
