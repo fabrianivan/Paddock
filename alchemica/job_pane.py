@@ -182,6 +182,8 @@ def render_agent(type_: str, d: dict[str, Any], last_tool: dict[str, str]) -> st
     if type_ == "agent.tool_result":
         lines = [ln for ln in clean(d.get("output")).split("\n") if ln.strip()]
         if d.get("is_error"):
+            if lines and lines[0].startswith("PreToolUse:"):
+                return ""  # refused, which `agent.denied` has just said
             return "\n".join(f"{RED}  {ln[:200]}{RESET}" for ln in lines[-6:])
         if last_tool.get(str(d.get("id"))) == "Bash" and lines:
             more = [f"{DIM}  … {len(lines) - 4} more lines{RESET}"] if len(lines) > 5 else []

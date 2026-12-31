@@ -63,3 +63,33 @@ jobs:
         with: { go-version-file: go.mod }
       - run: go vet ./...
       - run: go test ./...
+
+  install:
+    # What the README tells people to do, on a machine that has none of it yet.
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with: { python-version: "3.12" }
+      - uses: actions/setup-node@v5
+        with: { node-version: 24 }
+      - run: ./install.sh "$RUNNER_TEMP/bin"
+      - name: Start it from an empty folder
+        run: |
+          export PATH="$RUNNER_TEMP/bin:$PATH" ALCHEMICA_AGENT_BACKEND=dry-run ALCHEMICA_SANDBOX=paddock
+          mkdir "$RUNNER_TEMP/empty" && cd "$RUNNER_TEMP/empty"
+          paddock --version
+          paddock build --help | grep -q "paddock build"
+          paddock doctor | tee doctor.txt || true
+          grep "paddock .*daemon" doctor.txt
+          paddock serve > serve.txt 2>&1 &
+          for _ in $(seq 40); do curl -fsS http://127.0.0.1:21312/ > page.html && break; sleep 0.5; done
+          cat serve.txt
+          grep "<title>Paddock</title>" page.html
+          curl -fsS "http://127.0.0.1:21312$(grep -oE '/static/app/assets/[^"]+\.js' page.html | head -1)" | wc -c
+          kill %1
+          agent-ctl server stop --force

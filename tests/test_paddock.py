@@ -80,7 +80,7 @@ def test_half_written_lines_wait_for_their_end(tmp_path: Path) -> None:
 
 def test_the_agent_may_not_steer_paddock_or_approve_itself(tmp_path: Path) -> None:
     policy = ToolPolicy(tmp_path, AgentConfig(blocked_commands=[*AgentConfig().blocked_commands, *BLOCKED]))
-    for command in ("agent-ctl pane run --pane p2 ls", "paddock approve 3f2a", "cd x && Paddock  say 3f2a hi"):
+    for command in ("agent-ctl pane run --pane p2 ls", "paddock approve 3f2a", "cd x && alchemica  say 3f2a hi", "paddock do approve 3f2a"):
         assert not policy.check("Bash", {"command": command})[0], command
     for command in ("pytest alchemica/tests", "git log --grep alchemica"):
         assert policy.check("Bash", {"command": command})[0], command

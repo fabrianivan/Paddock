@@ -186,7 +186,7 @@ def test_bad_tokens_are_refused(group_settings: Settings, idp: FakeIdP, case: st
 def test_other_refusals(group_settings: Settings, idp: FakeIdP) -> None:
     with client(group_settings, idp) as c:
         r = sign_in(c, idp, "mallory@gmail.test")  # the domain is only known after the token exchange
-        assert r.status_code == 403 and "can't use this alchemica" in r.text
+        assert r.status_code == 403 and "can't use this Paddock" in r.text
         exchanges = idp.token_requests
 
         r = c.get("/auth/login", follow_redirects=False)
