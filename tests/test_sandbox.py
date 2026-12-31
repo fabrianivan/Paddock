@@ -30,9 +30,16 @@ spec_path = lambda name: os.path.join(state, name + ".json")
 VALUED = {{"--name", "--label", "--network", "--user", "--cpus", "--memory", "--pids-limit", "--cap-drop",
           "--security-opt", "--tmpfs", "-w", "--runtime", "-v", "--env-file", "-e"}}
 cmd = args[0]
+if cmd != "exec":  # two jobs at once each run this: one at a time may read and write the networks
+    import fcntl
+    lock = open(os.path.join(state, "lock"), "w")
+    fcntl.flock(lock, fcntl.LOCK_EX)
 nets_path = os.path.join(state, "networks.json")
 nets = json.load(open(nets_path)) if os.path.exists(nets_path) else {{}}
-save = lambda: json.dump(nets, open(nets_path, "w"))
+def save():
+    with open(nets_path + ".new", "w") as f:
+        json.dump(nets, f)
+    os.replace(nets_path + ".new", nets_path)  # `exec` reads it without the lock
 proxies = os.environ.get("FAKE_DOCKER_PROXIES", "alchemica-llm-proxy alchemica-egress-proxy").split()
 if cmd == "network":
     sub, net = args[1], args[-1]
