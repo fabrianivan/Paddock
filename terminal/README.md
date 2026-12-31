@@ -34,7 +34,7 @@ To build without installing:
 
 ```sh
 cargo build --release          # the three binaries land in target/release/
-cargo test --workspace         # 97 tests; the end-to-end ones start real daemons and terminals
+cargo test --workspace         # 98 tests; the end-to-end ones start real daemons and terminals
 ```
 
 Keep the three binaries in one directory: `agent-ctl` and `paddock` start `core-server` from the directory they are in when no daemon is running.
@@ -200,7 +200,7 @@ JavaScript mods run on Node.js, which must be on `PATH`; paddock itself embeds n
 
 Run and seen working on Linux (x86-64):
 
-- The build and all 97 tests, including 26 end-to-end tests against a real daemon with real terminals: processes surviving a client disconnect and a reattach, workspaces coming back after the daemon restarts, the status protocol, screen rules, process detection, prompt and wait, worktrees, layouts, hooks, JavaScript mods, config reloads.
+- The build and all 98 tests, including 26 end-to-end tests against a real daemon with real terminals: processes surviving a client disconnect and a reattach, workspaces coming back after the daemon restarts, the status protocol, screen rules, process detection, prompt and wait, worktrees, layouts, hooks, JavaScript mods, config reloads.
 - The same end-to-end tests with the daemon forced onto the `ps`-based process inspection that macOS uses (`PADDOCK_PROCINFO=ps`).
 - `agent-ctl` against the daemon, including the orchestration flow above run from inside a pane.
 - The UI, by two tests that type and click in it through a real terminal, and by hand (under tmux): sidebar badges, splits, tabs, detach and reattach, scrollback, prompts, a new worktree, live config edits, mouse clicks and wheel, full-screen programs (vim, top, less), colours and wide characters, a 300,000-line flood of output, and resizing down to 30 columns. A resize wraps the text again, scrollback included, instead of cutting it.

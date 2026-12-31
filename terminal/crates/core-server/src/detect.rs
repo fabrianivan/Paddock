@@ -363,10 +363,11 @@ fn step(d: &mut Detect, reading: Reading, viewed: bool, det: &DetectionConfig) -
     (state_changed || message_changed).then_some(prev)
 }
 
-/// Updates what is known about the pane's foreground process and agent.
+/// Updates what is known about the pane's foreground process and agent. Returns false when the look
+/// came at a moment that says nothing, so it is worth looking again right away.
 #[allow(clippy::too_many_arguments)]
 fn inspect_process(
-    pane: &Pane,
+    pane: &str,
     d: &mut Detect,
     table: &procinfo::Table,
     pgid: i32,
@@ -375,8 +376,14 @@ fn inspect_process(
     looked: Instant,
     cfg: &CfgState,
     events: &mut Vec<Event>,
-) {
+) -> bool {
     let group = table.group(pgid);
+    if group.is_empty() {
+        // The program ended while the processes were being listed and the shell has not taken the
+        // terminal back yet. Taken at face value this reads as "some command is running", and a
+        // finished agent would show `working` once more.
+        return false;
+    }
     let leader = group.first().cloned();
     let at_prompt = is_shell && pid.is_some_and(|p| p as i32 == pgid);
     d.shell_idle = Some(at_prompt);
@@ -435,17 +442,18 @@ fn inspect_process(
     let now_running = now.as_ref().filter(|a| a.running);
     match (was_running, now_running) {
         (None, Some(a)) => {
-            events.push(Event::AgentDetected { pane: pane.id.clone(), kind: a.kind.clone(), name: a.name.clone() })
+            events.push(Event::AgentDetected { pane: pane.to_string(), kind: a.kind.clone(), name: a.name.clone() })
         }
         (Some(a), None) => {
-            events.push(Event::AgentExited { pane: pane.id.clone(), kind: a.kind.clone(), name: a.name.clone() })
+            events.push(Event::AgentExited { pane: pane.to_string(), kind: a.kind.clone(), name: a.name.clone() })
         }
         (Some(a), Some(b)) if a.kind != b.kind => {
-            events.push(Event::AgentDetected { pane: pane.id.clone(), kind: b.kind.clone(), name: b.name.clone() })
+            events.push(Event::AgentDetected { pane: pane.to_string(), kind: b.kind.clone(), name: b.name.clone() })
         }
         _ => {}
     }
     d.agent = now;
+    true
 }
 
 /// One pass over all panes.
@@ -516,8 +524,8 @@ pub fn tick(shared: &Arc<Shared>) {
             // Two passes can overlap; the later look at the processes wins.
             let newest = d.last_process_poll.is_none_or(|t| now >= t);
             if let (Some(table), Some((_, pgid)), true) = (&table, due.iter().find(|(idx, _)| *idx == i), newest) {
-                inspect_process(pane, &mut d, table, *pgid, pid, is_shell, now, &cfg, &mut events);
-                d.last_process_poll = Some(now);
+                let conclusive = inspect_process(&pane.id, &mut d, table, *pgid, pid, is_shell, now, &cfg, &mut events);
+                d.last_process_poll = conclusive.then_some(now);
             }
         } else if let Some(agent) = d.agent.as_mut().filter(|a| a.running) {
             agent.running = false;
@@ -604,6 +612,22 @@ mod tests {
 
     fn working(source: StateSource) -> Reading {
         Reading::new(Raw::Working, source)
+    }
+
+    /// The program went away while the processes were being listed.
+    #[test]
+    fn an_empty_foreground_group_changes_nothing() {
+        let cfg = CfgState::new(paddock_config::load(std::path::Path::new("/nonexistent"), None));
+        let mut d = Detect::new();
+        d.shell_idle = Some(true);
+        d.apply_report(
+            StatusReport::Set { state: AgentState::Done, agent: None, message: None, ttl_ms: None },
+            StateSource::Osc,
+        );
+        d.reported.as_mut().unwrap().fg_pid = Some(41);
+        let (table, mut events) = (procinfo::Table::default(), Vec::new());
+        assert!(!inspect_process("p1", &mut d, &table, 41, Some(7), true, Instant::now(), &cfg, &mut events));
+        assert!(d.reported.is_some() && d.shell_idle == Some(true) && events.is_empty());
     }
 
     #[test]

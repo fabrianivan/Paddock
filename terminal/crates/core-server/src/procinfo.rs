@@ -16,6 +16,7 @@ use paddock_proto::ProcessInfo;
 use std::collections::{HashMap, HashSet};
 
 /// The members of the process groups that were asked about.
+#[derive(Default)]
 pub struct Table {
     groups: HashMap<i32, Vec<ProcessInfo>>,
 }
