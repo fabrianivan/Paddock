@@ -1,0 +1,22 @@
+{
+  "id": "/",
+  "name": "alchemica",
+  "short_name": "alchemica",
+  "description": "The coding agent that builds your Jira and GitHub tickets, with your approval.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": ["window-controls-overlay", "standalone"],
+  "background_color": "#f6f6f8",
+  "theme_color": "#6d3ff0",
+  "categories": ["developer", "productivity"],
+  "icons": [
+    { "src": "/static/app/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/static/app/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/static/app/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Jobs", "url": "/?view=jobs", "icons": [{ "src": "/static/app/icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Settings", "url": "/settings", "icons": [{ "src": "/static/app/icons/icon-192.png", "sizes": "192x192" }] }
+  ]
+}

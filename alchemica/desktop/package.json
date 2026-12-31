@@ -1,0 +1,15 @@
+{
+  "name": "alchemica-desktop",
+  "private": true,
+  "version": "0.1.0",
+  "description": "alchemica's desktop app: a window onto your team's alchemica server",
+  "scripts": {
+    "tauri": "tauri",
+    "icons": "tauri icon src-tauri/app-icon.png",
+    "dev": "tauri dev",
+    "build": "tauri build"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "2.12.4"
+  }
+}

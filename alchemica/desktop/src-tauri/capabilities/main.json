@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "main",
+  "description": "Only the app's own first-run page (bundled) may use these. Pages from the server get no access: there is no `remote` entry.",
+  "windows": ["main"],
+  "permissions": ["core:default"]
+}

@@ -1,0 +1,112 @@
+{
+ "enabled": true,
+ "errors": {
+  "globex": "Jira (Globex Retail) POST /search/jql -> 503: site down"
+ },
+ "items": [
+  {
+   "comments": [],
+   "components": [],
+   "description": "As a user I want this.",
+   "issue_type": "Story",
+   "job": {
+    "id": "401869c7",
+    "pr_url": "https://github.com/code-alchemica/x/pull/60",
+    "status": "done"
+   },
+   "key": "WEB-142",
+   "labels": [],
+   "priority": "High",
+   "project": "WEB",
+   "repo": "code-alchemica/web-app",
+   "repo_hint": null,
+   "source": "jira",
+   "status": "To Do",
+   "title": "Add a dark mode toggle to the header",
+   "updated": "2026-11-14T08:00:00.000+0000",
+   "url": "https://code-alchemica.atlassian.net/browse/WEB-142",
+   "workspace": "alchemica"
+  },
+  {
+   "comments": [],
+   "components": [],
+   "description": "As a user I want this.",
+   "issue_type": "Story",
+   "job": null,
+   "key": "API-87",
+   "labels": [],
+   "priority": "Medium",
+   "project": "API",
+   "repo": "code-alchemica/api",
+   "repo_hint": null,
+   "source": "jira",
+   "status": "To Do",
+   "title": "Expose /health and /ready endpoints",
+   "updated": "2026-11-14T08:00:00.000+0000",
+   "url": "https://code-alchemica.atlassian.net/browse/API-87",
+   "workspace": "alchemica"
+  },
+  {
+   "comments": [],
+   "components": [],
+   "description": "As a user I want this.",
+   "issue_type": "Story",
+   "job": null,
+   "key": "OPS-7",
+   "labels": [],
+   "priority": "Highest",
+   "project": "OPS",
+   "repo": "acme-logistics/warehouse",
+   "repo_hint": null,
+   "source": "jira",
+   "status": "In Progress",
+   "title": "Pallet scanner times out on slow Wi-Fi",
+   "updated": "2026-11-14T08:00:00.000+0000",
+   "url": "https://acme-logistics.atlassian.net/browse/OPS-7",
+   "workspace": "acme"
+  },
+  {
+   "comments": [],
+   "components": [],
+   "description": "As a user I want this.",
+   "issue_type": "Story",
+   "job": null,
+   "key": "WMS-31",
+   "labels": [],
+   "priority": "Medium",
+   "project": "WMS",
+   "repo": "acme-logistics/warehouse",
+   "repo_hint": null,
+   "source": "jira",
+   "status": "To Do",
+   "title": "Show bin location on pick list",
+   "updated": "2026-11-14T08:00:00.000+0000",
+   "url": "https://acme-logistics.atlassian.net/browse/WMS-31",
+   "workspace": "acme"
+  },
+  {
+   "comments": [],
+   "components": [],
+   "description": "As a user I want this.",
+   "issue_type": "Story",
+   "job": null,
+   "key": "WMS-29",
+   "labels": [],
+   "priority": "Low",
+   "project": "WMS",
+   "repo": "acme-logistics/warehouse",
+   "repo_hint": null,
+   "source": "jira",
+   "status": "To Do",
+   "title": "Export daily stock report as CSV",
+   "updated": "2026-11-14T08:00:00.000+0000",
+   "url": "https://acme-logistics.atlassian.net/browse/WMS-29",
+   "workspace": "acme"
+  }
+ ],
+ "workspaces": [
+  "alchemica",
+  "acme",
+  "globex"
+ ]
+}

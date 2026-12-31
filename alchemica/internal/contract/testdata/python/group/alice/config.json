@@ -1,0 +1,109 @@
+{
+ "agent": {
+  "backend": "dry-run",
+  "effort": "high",
+  "max_budget_usd": 20.0,
+  "model": "claude-opus-5-5"
+ },
+ "auto_publish": false,
+ "config_path": null,
+ "draft_pr": true,
+ "max_concurrent_jobs": 2,
+ "mode": "group",
+ "session_days": 7,
+ "steps": [
+  {
+   "cmd": "test -f ALCHEMICA_NOTES.md",
+   "description": "",
+   "hook": "after_checks",
+   "kind": "cmd",
+   "name": "lint",
+   "needs": [],
+   "on_fail": "fail",
+   "repos": [],
+   "workspaces": []
+  },
+  {
+   "description": "",
+   "hook": "after_checks",
+   "kind": "llm",
+   "message": "Add a CHANGELOG entry for {key}",
+   "name": "changelog",
+   "needs": [
+    "lint"
+   ],
+   "on_fail": "fail",
+   "repos": [],
+   "workspaces": []
+  },
+  {
+   "cmd": "echo e2e for $ALCHEMICA_KEY",
+   "description": "",
+   "hook": "manual",
+   "kind": "cmd",
+   "name": "e2e",
+   "needs": [],
+   "on_fail": "fail",
+   "repos": [],
+   "workspaces": []
+  }
+ ],
+ "title": "Alchemica Group",
+ "version": "0.1.0",
+ "workspaces": [
+  {
+   "auto": {
+    "label": "alchemica",
+    "on": "label",
+    "statuses": []
+   },
+   "color": "#6d4aff",
+   "default_repo": null,
+   "github": {
+    "enabled": false,
+    "web_url": "http://localhost:21399/fake-github"
+   },
+   "id": "alchemica",
+   "jira": {
+    "base_url": "https://code-alchemica.atlassian.net",
+    "enabled": false,
+    "projects": []
+   },
+   "name": "Code Alchemica",
+   "notify": {
+    "events": [
+     "awaiting_approval",
+     "done",
+     "failed"
+    ],
+    "slack": true,
+    "teams": false
+   },
+   "org": "code-alchemica",
+   "repos": [
+    {
+     "base_branch": null,
+     "components": [],
+     "labels": [],
+     "projects": [
+      "WEB"
+     ],
+     "repo": "code-alchemica/web-app",
+     "setup_command": null,
+     "test_command": "test -f ALCHEMICA_NOTES.md"
+    },
+    {
+     "base_branch": null,
+     "components": [],
+     "labels": [],
+     "projects": [
+      "API"
+     ],
+     "repo": "code-alchemica/api",
+     "setup_command": null,
+     "test_command": null
+    }
+   ]
+  }
+ ]
+}

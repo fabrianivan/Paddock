@@ -1,0 +1,50 @@
+{
+ "budgets": [],
+ "is_admin": true,
+ "mode": "personal",
+ "sign_in_with": null,
+ "title": "Alchemica Group",
+ "user": {
+  "email": null,
+  "id": "local",
+  "is_group_admin": true,
+  "memberships": {
+   "acme": "admin",
+   "alchemica": "admin",
+   "globex": "admin"
+  },
+  "name": "You"
+ },
+ "workspaces": {
+  "acme": {
+   "errors": {},
+   "github": {
+    "login": "sam-demo",
+    "name": null
+   },
+   "jira": {
+    "account_id": "1",
+    "name": "Sam Demo (Acme)"
+   }
+  },
+  "alchemica": {
+   "errors": {},
+   "github": {
+    "login": "sam-demo",
+    "name": null
+   },
+   "jira": {
+    "account_id": "1",
+    "name": "Sam Demo"
+   }
+  },
+  "globex": {
+   "errors": {
+    "github": "GitHub (Globex Retail) GET /user -> 503: site down",
+    "jira": "Jira (Globex Retail) GET /myself -> 503: site down"
+   },
+   "github": null,
+   "jira": null
+  }
+ }
+}

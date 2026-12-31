@@ -1,0 +1,51 @@
+{
+ "enabled": true,
+ "errors": {
+  "globex": "GitHub (Globex Retail) GET /user -> 503: site down"
+ },
+ "items": [
+  {
+   "author": "sam-demo",
+   "branch": "x",
+   "checks": {
+    "failed": [],
+    "pending": 0,
+    "state": "success",
+    "total": 1
+   },
+   "comments": 0,
+   "draft": false,
+   "number": 58,
+   "repo": "code-alchemica/web-app",
+   "title": "Infinite scroll for the orders table",
+   "updated": "2026-11-14T03:00:00Z",
+   "url": "https://github.com/code-alchemica/web-app/pull/58",
+   "workspace": "alchemica"
+  },
+  {
+   "author": "sam-demo",
+   "branch": "x",
+   "checks": {
+    "failed": [
+     "test"
+    ],
+    "pending": 0,
+    "state": "failure",
+    "total": 1
+   },
+   "comments": 0,
+   "draft": false,
+   "number": 58,
+   "repo": "acme-logistics/warehouse",
+   "title": "OPS-3: Retry scanner uploads",
+   "updated": "2026-11-14T03:00:00Z",
+   "url": "https://github.com/acme-logistics/warehouse/pull/58",
+   "workspace": "acme"
+  }
+ ],
+ "workspaces": [
+  "alchemica",
+  "acme",
+  "globex"
+ ]
+}

@@ -1,0 +1,39 @@
+{
+ "budgets": [
+  {
+   "label": "The group's monthly budget",
+   "limit_usd": 400.0,
+   "remaining_usd": 296.942,
+   "scope": "group",
+   "source": "admin",
+   "spent_usd": 103.058,
+   "state": "ok"
+  }
+ ],
+ "is_admin": false,
+ "mode": "group",
+ "sign_in_with": "Google",
+ "title": "Alchemica Group",
+ "user": {
+  "email": "alice@alchemica.demo",
+  "id": "u_9ab386d49578bf8b11c1e2a3",
+  "is_group_admin": false,
+  "memberships": {
+   "alchemica": "member"
+  },
+  "name": "Alice"
+ },
+ "workspaces": {
+  "alchemica": {
+   "errors": {},
+   "github": {
+    "login": "you-gh",
+    "name": null
+   },
+   "jira": {
+    "account_id": "1",
+    "name": "Alice"
+   }
+  }
+ }
+}

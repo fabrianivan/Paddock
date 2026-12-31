@@ -1,0 +1,13 @@
+[
+ {
+  "cmd": "echo e2e for $ALCHEMICA_KEY",
+  "description": "",
+  "hook": "manual",
+  "kind": "cmd",
+  "name": "e2e",
+  "needs": [],
+  "on_fail": "fail",
+  "repos": [],
+  "workspaces": []
+ }
+]

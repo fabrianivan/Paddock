@@ -1,0 +1,199 @@
+# alchemica for the whole group, on one Docker host.
+#
+#   cd deploy
+#   cp .env.example .env                    # fill in the domain and the app secrets
+#   cp alchemica.example.toml alchemica.toml   # your companies, admins, budgets
+#   ./setup.sh                              # keys, folders, images, checks
+#   docker compose up -d
+#
+# Who holds what:
+#   caddy         TLS (Let's Encrypt), the only published ports
+#   web           sign-in, the dashboard, and the Jira/GitHub webhooks; never runs jobs, never touches Docker
+#   worker        runs jobs; the only service with the Docker socket and the people's tokens' key
+#   llm-proxy     the only holder of the Anthropic key; meters and caps every model call
+#   egress-proxy  the only way out for job containers: HTTPS to allowlisted hosts
+#   db            Postgres; reachable only on the internal "backend" network
+#   backup        a nightly pg_dump into ${ALCHEMICA_DATA}/backups
+# Job containers are started by the worker, each on its own internal network that only the two
+# proxies join (see [sandbox] in alchemica.toml).
+
+name: alchemica
+
+x-app: &app
+  image: ${ALCHEMICA_IMAGE:-alchemica:local}
+  build:
+    context: ..
+    dockerfile: deploy/Dockerfile
+  restart: unless-stopped
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  logging: &logging
+    driver: local
+    options: { max-size: 20m, max-file: "5" }
+
+x-config: &config ./alchemica.toml:/etc/alchemica/alchemica.toml:ro
+
+x-db-url: &db-url postgresql+psycopg://alchemica:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@db:5432/alchemica
+
+services:
+  caddy:
+    image: caddy:2.8
+    restart: unless-stopped
+    ports:
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
+      - "${HTTPS_PORT:-443}:443/udp"
+    environment:
+      ALCHEMICA_DOMAIN: ${ALCHEMICA_DOMAIN:?set ALCHEMICA_DOMAIN in .env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    networks: [public]
+    depends_on:
+      web: { condition: service_healthy }
+    logging: *logging
+
+  web:
+    <<: *app
+    command: [alchemica, serve]
+    env_file:  # chat channels and webhook secrets (integrations.env.example); optional
+      - { path: integrations.env, required: false }
+    environment:
+      ALCHEMICA_CONFIG: /etc/alchemica/alchemica.toml
+      ALCHEMICA_DATABASE_URL: *db-url
+      ALCHEMICA_GROUP: "1"
+      ALCHEMICA_HOST: 0.0.0.0
+      ALCHEMICA_PUBLIC_URL: ${ALCHEMICA_PUBLIC_URL:-https://${ALCHEMICA_DOMAIN}}
+      ALCHEMICA_SANDBOX: docker
+      FORWARDED_ALLOW_IPS: "*"  # only Caddy can reach this container, so its X-Forwarded-For is trusted
+      ALCHEMICA_SECRET_KEY: ${ALCHEMICA_SECRET_KEY:?run ./setup.sh}
+      ALCHEMICA_ENCRYPTION_KEY: ${ALCHEMICA_ENCRYPTION_KEY:?run ./setup.sh}
+      ALCHEMICA_VAPID_PRIVATE_KEY: ${ALCHEMICA_VAPID_PRIVATE_KEY:-}  # push notifications (web: hands out the public key)
+      ALCHEMICA_OIDC_CLIENT_ID: ${ALCHEMICA_OIDC_CLIENT_ID:-}
+      ALCHEMICA_OIDC_CLIENT_SECRET: ${ALCHEMICA_OIDC_CLIENT_SECRET:-}
+      ALCHEMICA_ATLASSIAN_CLIENT_ID: ${ALCHEMICA_ATLASSIAN_CLIENT_ID:-}
+      ALCHEMICA_ATLASSIAN_CLIENT_SECRET: ${ALCHEMICA_ATLASSIAN_CLIENT_SECRET:-}
+      ALCHEMICA_GITHUB_APP_CLIENT_ID: ${ALCHEMICA_GITHUB_APP_CLIENT_ID:-}
+      ALCHEMICA_GITHUB_APP_CLIENT_SECRET: ${ALCHEMICA_GITHUB_APP_CLIENT_SECRET:-}
+    volumes: [*config]
+    tmpfs: [/tmp, /data/home]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:21312/api/health', timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    networks: [public, backend]
+    depends_on:
+      db: { condition: service_healthy }
+
+  worker:
+    <<: *app
+    command: [alchemica, worker]
+    env_file:  # workers send the notifications
+      - { path: integrations.env, required: false }
+    user: "10001:10001"
+    group_add: ["${DOCKER_GID:?run ./setup.sh (it finds the Docker socket's group)}"]
+    environment:
+      ALCHEMICA_CONFIG: /etc/alchemica/alchemica.toml
+      ALCHEMICA_DATABASE_URL: *db-url
+      ALCHEMICA_GROUP: "1"
+      ALCHEMICA_PUBLIC_URL: ${ALCHEMICA_PUBLIC_URL:-https://${ALCHEMICA_DOMAIN}}
+      ALCHEMICA_SANDBOX: docker
+      ALCHEMICA_HOME: /data/home
+      ALCHEMICA_HOST_HOME: ${ALCHEMICA_DATA:?set ALCHEMICA_DATA (an absolute path) in .env}/home  # what the Docker daemon calls /data/home
+      ALCHEMICA_ENCRYPTION_KEY: ${ALCHEMICA_ENCRYPTION_KEY:?run ./setup.sh}
+      ALCHEMICA_VAPID_PRIVATE_KEY: ${ALCHEMICA_VAPID_PRIVATE_KEY:-}  # push notifications (workers send them)
+      ALCHEMICA_ATLASSIAN_CLIENT_ID: ${ALCHEMICA_ATLASSIAN_CLIENT_ID:-}
+      ALCHEMICA_ATLASSIAN_CLIENT_SECRET: ${ALCHEMICA_ATLASSIAN_CLIENT_SECRET:-}
+      ALCHEMICA_GITHUB_APP_CLIENT_ID: ${ALCHEMICA_GITHUB_APP_CLIENT_ID:-}
+      ALCHEMICA_GITHUB_APP_CLIENT_SECRET: ${ALCHEMICA_GITHUB_APP_CLIENT_SECRET:-}
+    volumes:
+      - *config
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ${ALCHEMICA_DATA}/home:/data/home
+    tmpfs: [/tmp]
+    stop_grace_period: 60s  # running jobs are stopped cleanly and can be retried
+    networks: [public, backend]
+    depends_on:
+      db: { condition: service_healthy }
+      llm-proxy: { condition: service_healthy }
+      egress-proxy: { condition: service_started }
+
+  llm-proxy:
+    <<: *app
+    container_name: alchemica-llm-proxy  # the worker attaches it to each job's network by this name
+    command: [alchemica, llm-proxy]
+    environment:
+      ALCHEMICA_CONFIG: /etc/alchemica/alchemica.toml
+      ALCHEMICA_DATABASE_URL: *db-url
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:?set the group's ANTHROPIC_API_KEY in .env}
+    volumes: [*config]
+    tmpfs: [/tmp, /data/home]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8787/health', timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+    networks: [public, backend]
+    depends_on:
+      db: { condition: service_healthy }
+
+  egress-proxy:
+    <<: *app
+    container_name: alchemica-egress-proxy  # likewise
+    command: [alchemica, egress-proxy]
+    environment:
+      ALCHEMICA_CONFIG: /etc/alchemica/alchemica.toml
+    volumes: [*config]
+    tmpfs: [/tmp, /data/home]
+    networks: [public]
+
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: alchemica
+      POSTGRES_DB: alchemica
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes: [db-data:/var/lib/postgresql/data]
+    shm_size: 256mb
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "alchemica", "-d", "alchemica"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    networks: [backend]
+    logging: *logging
+
+  backup:
+    image: postgres:16
+    restart: unless-stopped
+    entrypoint: ["sh", "/backup.sh"]
+    environment:
+      PGHOST: db
+      PGUSER: alchemica
+      PGDATABASE: alchemica
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      BACKUP_EVERY_HOURS: ${BACKUP_EVERY_HOURS:-24}
+      BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-14}
+    volumes:
+      - ./backup.sh:/backup.sh:ro
+      - ${ALCHEMICA_DATA}/backups:/backups
+    networks: [backend]
+    depends_on:
+      db: { condition: service_healthy }
+    logging: *logging
+
+networks:
+  public: {}
+  backend:
+    internal: true  # Postgres has no route in or out
+
+volumes:
+  db-data:
+  caddy-data:
+  caddy-config:

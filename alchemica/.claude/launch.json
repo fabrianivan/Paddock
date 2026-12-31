@@ -1,0 +1,29 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "alchemica-demo",
+      "runtimeExecutable": ".venv/bin/python",
+      "runtimeArgs": ["dev/demo_personal.py", "."],
+      "port": 21399
+    },
+    {
+      "name": "alchemica-group-demo",
+      "runtimeExecutable": ".venv/bin/python",
+      "runtimeArgs": ["dev/demo_group.py", "."],
+      "port": 21399
+    },
+    {
+      "name": "alchemica-go",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": ["-c", "go build -o bin/alchemica ./cmd/alchemica && mkdir -p .dev-home && exec env -i PATH=\"$PATH\" HOME=\"$PWD/.dev-home\" TMPDIR=\"$PWD/.dev-home\" ALCHEMICA_ACCESS_LOG=1 ./bin/alchemica demo personal --port 21398 --dir \"$PWD/.dev-home/demo\""],
+      "port": 21398
+    },
+    {
+      "name": "alchemica-web-dev",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["--prefix", "web", "run", "dev"],
+      "port": 5173
+    }
+  ]
+}

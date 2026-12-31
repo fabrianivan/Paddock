@@ -1,0 +1,29 @@
+# TLS in front of alchemica. With a real domain whose DNS points at this host, Caddy gets and
+# renews a Let's Encrypt certificate by itself (ports 80 and 443 must be reachable).
+# With ALCHEMICA_DOMAIN=localhost it uses its own local certificate authority instead (testing).
+#
+# To be told about certificate problems, add your email as a global option:
+#   { email it-lead@alchemica.co }
+
+{$ALCHEMICA_DOMAIN} {
+	reverse_proxy web:21312 {
+		flush_interval -1 # live job updates (Server-Sent Events) stream straight through
+	}
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+	# webhook deliveries carry the whole ticket: allow what the app allows (MAX_BODY, 5 MB), since
+	# neither Jira nor GitHub retries a refused delivery
+	@not_hooks not path /hooks/*
+	request_body @not_hooks {
+		max_size 2MB
+	}
+	request_body /hooks/* {
+		max_size 5MB
+	}
+	log {
+		output stdout
+		format console
+	}
+}

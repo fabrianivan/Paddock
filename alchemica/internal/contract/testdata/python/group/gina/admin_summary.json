@@ -1,0 +1,271 @@
+{
+ "calls": 566,
+ "can_edit_budgets": true,
+ "companies": [
+  {
+   "budget": {
+    "label": "Code Alchemica's monthly budget",
+    "limit_usd": 0.0,
+    "remaining_usd": null,
+    "scope": "company:alchemica",
+    "source": "default",
+    "spent_usd": 62.5937,
+    "state": "none"
+   },
+   "calls": 370,
+   "color": "#6d4aff",
+   "id": "alchemica",
+   "jobs": {
+    "awaiting_approval": 1,
+    "done": 2
+   },
+   "name": "Code Alchemica",
+   "spent_usd": 62.5937
+  },
+  {
+   "budget": {
+    "label": "Acme Logistics's monthly budget",
+    "limit_usd": 30.0,
+    "remaining_usd": 0.0,
+    "scope": "company:acme",
+    "source": "admin",
+    "spent_usd": 40.4643,
+    "state": "over"
+   },
+   "calls": 196,
+   "color": "#0f9d8a",
+   "id": "acme",
+   "jobs": {
+    "failed": 1,
+    "running": 1
+   },
+   "name": "Acme Logistics",
+   "spent_usd": 40.4643
+  }
+ ],
+ "companies_in_view": [
+  "alchemica",
+  "acme"
+ ],
+ "daily": [
+  {
+   "date": "2026-11-01",
+   "spent_usd": 0.0
+  },
+  {
+   "date": "2026-11-02",
+   "spent_usd": 4.53
+  },
+  {
+   "date": "2026-11-03",
+   "spent_usd": 5.811
+  },
+  {
+   "date": "2026-11-04",
+   "spent_usd": 7.0834
+  },
+  {
+   "date": "2026-11-05",
+   "spent_usd": 5.516
+  },
+  {
+   "date": "2026-11-06",
+   "spent_usd": 6.4731
+  },
+  {
+   "date": "2026-11-07",
+   "spent_usd": 0.2347
+  },
+  {
+   "date": "2026-11-08",
+   "spent_usd": 0.8079
+  },
+  {
+   "date": "2026-11-09",
+   "spent_usd": 5.0386
+  },
+  {
+   "date": "2026-11-10",
+   "spent_usd": 7.5443
+  },
+  {
+   "date": "2026-11-11",
+   "spent_usd": 7.0023
+  },
+  {
+   "date": "2026-11-12",
+   "spent_usd": 7.2303
+  },
+  {
+   "date": "2026-11-13",
+   "spent_usd": 5.7937
+  },
+  {
+   "date": "2026-11-14",
+   "spent_usd": 0.5943
+  },
+  {
+   "date": "2026-11-15",
+   "spent_usd": 2.061
+  },
+  {
+   "date": "2026-11-16",
+   "spent_usd": 6.7733
+  },
+  {
+   "date": "2026-11-17",
+   "spent_usd": 6.7157
+  },
+  {
+   "date": "2026-11-18",
+   "spent_usd": 5.4288
+  },
+  {
+   "date": "2026-11-19",
+   "spent_usd": 3.4099
+  },
+  {
+   "date": "2026-11-20",
+   "spent_usd": 5.2979
+  },
+  {
+   "date": "2026-11-21",
+   "spent_usd": 0.9058
+  },
+  {
+   "date": "2026-11-22",
+   "spent_usd": 1.7789
+  },
+  {
+   "date": "2026-11-23",
+   "spent_usd": 7.0271
+  },
+  {
+   "date": "2026-11-24",
+   "spent_usd": 0.0
+  }
+ ],
+ "defaults": {
+  "company": 0.0,
+  "group": 0.0,
+  "person": 0.0,
+  "warn_at": 0.8
+ },
+ "group": {
+  "label": "The group's monthly budget",
+  "limit_usd": 400.0,
+  "remaining_usd": 296.942,
+  "scope": "group",
+  "source": "admin",
+  "spent_usd": 103.058,
+  "state": "ok"
+ },
+ "is_group_admin": true,
+ "models": [
+  {
+   "calls": 329,
+   "input_tokens": 14640877,
+   "model": "claude-opus-5-5",
+   "output_tokens": 731899,
+   "spent_usd": 81.3383
+  },
+  {
+   "calls": 171,
+   "input_tokens": 3543450,
+   "model": "claude-sonnet-5-5",
+   "output_tokens": 177090,
+   "spent_usd": 19.6859
+  },
+  {
+   "calls": 66,
+   "input_tokens": 366081,
+   "model": "claude-haiku-5-5",
+   "output_tokens": 18274,
+   "spent_usd": 2.0338
+  }
+ ],
+ "month": "2026-11",
+ "people": [
+  {
+   "budget": {
+    "label": "Erin's monthly budget",
+    "limit_usd": 25.0,
+    "remaining_usd": 0.0,
+    "scope": "person:u_f69be8a55d629d41b9cd8abc",
+    "source": "admin",
+    "spent_usd": 32.9231,
+    "state": "over"
+   },
+   "calls": 212,
+   "email": "erin@partners.demo",
+   "id": "u_f69be8a55d629d41b9cd8abc",
+   "name": "Erin",
+   "spent_usd": 32.9231
+  },
+  {
+   "budget": {
+    "label": "Dan Prasetyo's monthly budget",
+    "limit_usd": 18.0,
+    "remaining_usd": 0.0,
+    "scope": "person:u_fc0a108b0ec5e03880126976",
+    "source": "admin",
+    "spent_usd": 24.579,
+    "state": "over"
+   },
+   "calls": 89,
+   "email": "dan@alchemica.demo",
+   "id": "u_fc0a108b0ec5e03880126976",
+   "name": "Dan Prasetyo",
+   "spent_usd": 24.579
+  },
+  {
+   "budget": {
+    "label": "Carol Santoso's monthly budget",
+    "limit_usd": 0.0,
+    "remaining_usd": null,
+    "scope": "person:u_86dcf6dfe74c4448cacd2e85",
+    "source": "default",
+    "spent_usd": 20.6313,
+    "state": "none"
+   },
+   "calls": 92,
+   "email": "carol@acme.demo",
+   "id": "u_86dcf6dfe74c4448cacd2e85",
+   "name": "Carol Santoso",
+   "spent_usd": 20.6313
+  },
+  {
+   "budget": {
+    "label": "Alice Wibowo's monthly budget",
+    "limit_usd": 0.0,
+    "remaining_usd": null,
+    "scope": "person:u_9ab386d49578bf8b11c1e2a3",
+    "source": "default",
+    "spent_usd": 18.8061,
+    "state": "none"
+   },
+   "calls": 77,
+   "email": "alice@alchemica.demo",
+   "id": "u_9ab386d49578bf8b11c1e2a3",
+   "name": "Alice Wibowo",
+   "spent_usd": 18.8061
+  },
+  {
+   "budget": {
+    "label": "Gina's monthly budget",
+    "limit_usd": 0.0,
+    "remaining_usd": null,
+    "scope": "person:u_ef12f03bb86637f397f6a0b3",
+    "source": "default",
+    "spent_usd": 6.1185,
+    "state": "none"
+   },
+   "calls": 96,
+   "email": "gina@alchemica.demo",
+   "id": "u_ef12f03bb86637f397f6a0b3",
+   "name": "Gina",
+   "spent_usd": 6.1185
+  }
+ ],
+ "total_usd": 103.058
+}

@@ -1,0 +1,9 @@
+{
+ "enabled": true,
+ "errors": {},
+ "items": [],
+ "workspaces": [
+  "alchemica",
+  "acme"
+ ]
+}

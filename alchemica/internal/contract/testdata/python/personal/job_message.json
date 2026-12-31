@@ -1,0 +1,57 @@
+{
+ "action": null,
+ "action_arg": null,
+ "base_branch": "main",
+ "branch": "alchemica/web-142-add-a-dark-mode-toggle-to-the-he",
+ "cancel_requested": false,
+ "checks": {
+  "command": "test -f ALCHEMICA_NOTES.md",
+  "exit_code": 0,
+  "passed": true,
+  "tail": ""
+ },
+ "claimed_by": null,
+ "cost_usd": 0.0,
+ "created_at": 1796024018.5649338,
+ "error": null,
+ "heartbeat_at": null,
+ "id": "401869c7",
+ "owner_id": "local",
+ "pr_url": null,
+ "ref": "WEB-142",
+ "repo": "code-alchemica/web-app",
+ "session_id": "dry-alchemica-web-142-add-a-dark-mode-toggle-to-the-he",
+ "source": "jira",
+ "spec": {
+  "auto_publish": null,
+  "base_branch": null,
+  "instructions": "",
+  "ref": "WEB-142",
+  "repo": null,
+  "source": "jira",
+  "workspace": "alchemica"
+ },
+ "stage": "review",
+ "status": "queued",
+ "steps": {
+  "changelog": {
+   "exit_code": null,
+   "hook": "after_checks",
+   "kind": "llm",
+   "status": "done"
+  },
+  "lint": {
+   "exit_code": 0,
+   "hook": "after_checks",
+   "kind": "cmd",
+   "status": "done"
+  }
+ },
+ "summary": "Dry run for WEB-142: added ALCHEMICA_NOTES.md. No model was called.",
+ "title": "Add a dark mode toggle to the header",
+ "turns": 2,
+ "updated_at": 1796024022.761357,
+ "url": "https://code-alchemica.atlassian.net/browse/WEB-142",
+ "workspace": "alchemica",
+ "worktree": "/tmp/claude-501/alchemica-demo-personal/home/worktrees/alchemica/code-alchemica__web-app/alchemica__web-142-add-a-dark-mode-toggle-to-the-he"
+}

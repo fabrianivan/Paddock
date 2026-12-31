@@ -1,0 +1,93 @@
+[
+ {
+  "action": null,
+  "action_arg": null,
+  "base_branch": "main",
+  "branch": "alchemica/web-142-add-a-dark-mode-toggle-to-the-he",
+  "cancel_requested": false,
+  "checks": {
+   "command": "test -f ALCHEMICA_NOTES.md",
+   "exit_code": 0,
+   "passed": true,
+   "tail": ""
+  },
+  "claimed_by": null,
+  "cost_usd": 0.0,
+  "created_at": 1795451537.413134,
+  "error": null,
+  "heartbeat_at": 1795451543.846158,
+  "id": "91375e51",
+  "owner_id": "u_9ab386d49578bf8b11c1e2a3",
+  "pr_url": "https://github.com/code-alchemica/x/pull/60",
+  "ref": "WEB-142",
+  "repo": "code-alchemica/web-app",
+  "session_id": "dry-alchemica-web-142-add-a-dark-mode-toggle-to-the-he",
+  "source": "jira",
+  "spec": {
+   "auto_publish": null,
+   "base_branch": null,
+   "instructions": "",
+   "ref": "WEB-142",
+   "repo": null,
+   "source": "jira",
+   "workspace": "alchemica"
+  },
+  "stage": null,
+  "status": "done",
+  "steps": {
+   "changelog": {
+    "exit_code": null,
+    "hook": "after_checks",
+    "kind": "llm",
+    "status": "done"
+   },
+   "lint": {
+    "exit_code": 0,
+    "hook": "after_checks",
+    "kind": "cmd",
+    "status": "done"
+   }
+  },
+  "summary": "Dry run for WEB-142: added ALCHEMICA_NOTES.md. No model was called.",
+  "title": "Add a dark mode toggle to the header",
+  "turns": 4,
+  "updated_at": 1795451544.050816,
+  "url": "https://code-alchemica.atlassian.net/browse/WEB-142",
+  "workspace": "alchemica",
+  "worktree": "/var/folders/67/bdpvm54d0lg8151lkz7gq1vh0000gn/T/alchemica-demo-group/home/worktrees/alchemica/code-alchemica__web-app/alchemica__web-142-add-a-dark-mode-toggle-to-the-he"
+ },
+ {
+  "action": null,
+  "action_arg": null,
+  "base_branch": null,
+  "branch": null,
+  "cancel_requested": false,
+  "checks": null,
+  "claimed_by": null,
+  "cost_usd": 1.42,
+  "created_at": 1795451529.23181,
+  "error": null,
+  "heartbeat_at": null,
+  "id": "7fc0350c",
+  "owner_id": "u_9ab386d49578bf8b11c1e2a3",
+  "pr_url": "https://github.com/code-alchemica/web-app/pull/311",
+  "ref": "WEB-142",
+  "repo": null,
+  "session_id": null,
+  "source": "jira",
+  "spec": {
+   "ref": "WEB-142",
+   "source": "jira"
+  },
+  "stage": null,
+  "status": "done",
+  "steps": null,
+  "summary": null,
+  "title": "Add a dark mode toggle to settings",
+  "turns": 0,
+  "updated_at": 1795451529.23355,
+  "url": "",
+  "workspace": "alchemica",
+  "worktree": null
+ }
+]

@@ -1,0 +1,32 @@
+{
+ "enabled": true,
+ "errors": {
+  "globex": "GitHub (Globex Retail) GET /user -> 503: site down"
+ },
+ "items": [
+  {
+   "comments": [],
+   "components": [],
+   "description": "",
+   "issue_type": "",
+   "job": null,
+   "key": "code-alchemica/api#31",
+   "labels": [],
+   "priority": "",
+   "project": "code-alchemica/api",
+   "repo": "code-alchemica/api",
+   "repo_hint": "code-alchemica/api",
+   "source": "github",
+   "status": "open",
+   "title": "Rate-limit the login endpoint",
+   "updated": "2026-11-13T09:00:00Z",
+   "url": "https://github.com/code-alchemica/api/issues/31",
+   "workspace": "alchemica"
+  }
+ ],
+ "workspaces": [
+  "alchemica",
+  "acme",
+  "globex"
+ ]
+}

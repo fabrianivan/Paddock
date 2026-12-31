@@ -1,0 +1,326 @@
+{
+ "entries": [
+  {
+   "action": "auth.sign_in",
+   "actor": {
+    "email": "gina@alchemica.demo",
+    "id": "u_ef12f03bb86637f397f6a0b3",
+    "name": "Gina"
+   },
+   "actor_email": "gina@alchemica.demo",
+   "actor_id": "u_ef12f03bb86637f397f6a0b3",
+   "at": 1795451537.213901,
+   "detail": {
+    "issuer": "https://idp.demo"
+   },
+   "id": 17,
+   "ip": "127.0.0.1",
+   "target": "",
+   "workspace": ""
+  },
+  {
+   "action": "account.connect",
+   "actor": {
+    "email": "erin@partners.demo",
+    "id": "u_f69be8a55d629d41b9cd8abc",
+    "name": "Erin"
+   },
+   "actor_email": "erin@partners.demo",
+   "actor_id": "u_f69be8a55d629d41b9cd8abc",
+   "at": 1795451529.2400682,
+   "detail": {
+    "login": "erin@partners.demo"
+   },
+   "id": 16,
+   "ip": "127.0.0.1",
+   "target": "atlassian",
+   "workspace": ""
+  },
+  {
+   "action": "auth.refused",
+   "actor": {
+    "email": "mallory@gmail.demo",
+    "id": null,
+    "name": "mallory@gmail.demo"
+   },
+   "actor_email": "mallory@gmail.demo",
+   "actor_id": null,
+   "at": 1795451529.23983,
+   "detail": {
+    "reason": "email domain not allowed"
+   },
+   "id": 15,
+   "ip": "203.0.113.9",
+   "target": "",
+   "workspace": ""
+  },
+  {
+   "action": "access.denied",
+   "actor": {
+    "email": "dan@alchemica.demo",
+    "id": "u_fc0a108b0ec5e03880126976",
+    "name": "Dan Prasetyo"
+   },
+   "actor_email": "dan@alchemica.demo",
+   "actor_id": "u_fc0a108b0ec5e03880126976",
+   "at": 1795451529.239594,
+   "detail": {
+    "owner": "u_86dcf6dfe74c4448cacd2e85",
+    "wanted": "act"
+   },
+   "id": 14,
+   "ip": "",
+   "target": "c0ffee12",
+   "workspace": "acme"
+  },
+  {
+   "action": "job.published",
+   "actor": {
+    "email": null,
+    "id": null,
+    "name": "alchemica"
+   },
+   "actor_email": "",
+   "actor_id": null,
+   "at": 1795451529.2393548,
+   "detail": {
+    "owner": "u_f69be8a55d629d41b9cd8abc",
+    "pr_url": "https://github.com/code-alchemica/web-app/pull/318",
+    "repo": "alchemica/repo"
+   },
+   "id": 13,
+   "ip": "",
+   "target": "6e0f2ddd",
+   "workspace": "alchemica"
+  },
+  {
+   "action": "job.approve",
+   "actor": {
+    "email": "erin@partners.demo",
+    "id": "u_f69be8a55d629d41b9cd8abc",
+    "name": "Erin"
+   },
+   "actor_email": "erin@partners.demo",
+   "actor_id": "u_f69be8a55d629d41b9cd8abc",
+   "at": 1795451529.2390962,
+   "detail": {
+    "ref": "WEB-150"
+   },
+   "id": 12,
+   "ip": "",
+   "target": "6e0f2ddd",
+   "workspace": "alchemica"
+  },
+  {
+   "action": "job.submit",
+   "actor": {
+    "email": "erin@partners.demo",
+    "id": "u_f69be8a55d629d41b9cd8abc",
+    "name": "Erin"
+   },
+   "actor_email": "erin@partners.demo",
+   "actor_id": "u_f69be8a55d629d41b9cd8abc",
+   "at": 1795451529.23882,
+   "detail": {
+    "ref": "WEB-150",
+    "source": "jira"
+   },
+   "id": 11,
+   "ip": "",
+   "target": "6e0f2ddd",
+   "workspace": "alchemica"
+  },
+  {
+   "action": "job.submit",
+   "actor": {
+    "email": "erin@partners.demo",
+    "id": "u_f69be8a55d629d41b9cd8abc",
+    "name": "Erin"
+   },
+   "actor_email": "erin@partners.demo",
+   "actor_id": "u_f69be8a55d629d41b9cd8abc",
+   "at": 1795451529.2376919,
+   "detail": {
+    "ref": "WMS-31",
+    "source": "jira"
+   },
+   "id": 10,
+   "ip": "",
+   "target": "133d7420",
+   "workspace": "acme"
+  },
+  {
+   "action": "job.submit",
+   "actor": {
+    "email": "carol@acme.demo",
+    "id": "u_86dcf6dfe74c4448cacd2e85",
+    "name": "Carol Santoso"
+   },
+   "actor_email": "carol@acme.demo",
+   "actor_id": "u_86dcf6dfe74c4448cacd2e85",
+   "at": 1795451529.236667,
+   "detail": {
+    "ref": "OPS-7",
+    "source": "jira"
+   },
+   "id": 9,
+   "ip": "",
+   "target": "b8cbee47",
+   "workspace": "acme"
+  },
+  {
+   "action": "job.submit",
+   "actor": {
+    "email": "dan@alchemica.demo",
+    "id": "u_fc0a108b0ec5e03880126976",
+    "name": "Dan Prasetyo"
+   },
+   "actor_email": "dan@alchemica.demo",
+   "actor_id": "u_fc0a108b0ec5e03880126976",
+   "at": 1795451529.235666,
+   "detail": {
+    "ref": "API-87",
+    "source": "jira"
+   },
+   "id": 8,
+   "ip": "",
+   "target": "b1df51e0",
+   "workspace": "alchemica"
+  },
+  {
+   "action": "job.published",
+   "actor": {
+    "email": null,
+    "id": null,
+    "name": "alchemica"
+   },
+   "actor_email": "",
+   "actor_id": null,
+   "at": 1795451529.234684,
+   "detail": {
+    "owner": "u_9ab386d49578bf8b11c1e2a3",
+    "pr_url": "https://github.com/code-alchemica/web-app/pull/311",
+    "repo": "alchemica/repo"
+   },
+   "id": 7,
+   "ip": "",
+   "target": "7fc0350c",
+   "workspace": "alchemica"
+  },
+  {
+   "action": "job.approve",
+   "actor": {
+    "email": "alice@alchemica.demo",
+    "id": "u_9ab386d49578bf8b11c1e2a3",
+    "name": "Alice Wibowo"
+   },
+   "actor_email": "alice@alchemica.demo",
+   "actor_id": "u_9ab386d49578bf8b11c1e2a3",
+   "at": 1795451529.234432,
+   "detail": {
+    "ref": "WEB-142"
+   },
+   "id": 6,
+   "ip": "",
+   "target": "7fc0350c",
+   "workspace": "alchemica"
+  },
+  {
+   "action": "job.submit",
+   "actor": {
+    "email": "alice@alchemica.demo",
+    "id": "u_9ab386d49578bf8b11c1e2a3",
+    "name": "Alice Wibowo"
+   },
+   "actor_email": "alice@alchemica.demo",
+   "actor_id": "u_9ab386d49578bf8b11c1e2a3",
+   "at": 1795451529.234147,
+   "detail": {
+    "ref": "WEB-142",
+    "source": "jira"
+   },
+   "id": 5,
+   "ip": "",
+   "target": "7fc0350c",
+   "workspace": "alchemica"
+  },
+  {
+   "action": "budget.set",
+   "actor": {
+    "email": "gina@alchemica.demo",
+    "id": "u_ef12f03bb86637f397f6a0b3",
+    "name": "Gina"
+   },
+   "actor_email": "gina@alchemica.demo",
+   "actor_id": "u_ef12f03bb86637f397f6a0b3",
+   "at": 1795451529.2315588,
+   "detail": {
+    "now": 25,
+    "was": null
+   },
+   "id": 4,
+   "ip": "",
+   "target": "person:u_f69be8a55d629d41b9cd8abc",
+   "workspace": ""
+  },
+  {
+   "action": "budget.set",
+   "actor": {
+    "email": "gina@alchemica.demo",
+    "id": "u_ef12f03bb86637f397f6a0b3",
+    "name": "Gina"
+   },
+   "actor_email": "gina@alchemica.demo",
+   "actor_id": "u_ef12f03bb86637f397f6a0b3",
+   "at": 1795451529.2308621,
+   "detail": {
+    "now": 18,
+    "was": null
+   },
+   "id": 3,
+   "ip": "",
+   "target": "person:u_fc0a108b0ec5e03880126976",
+   "workspace": ""
+  },
+  {
+   "action": "budget.set",
+   "actor": {
+    "email": "gina@alchemica.demo",
+    "id": "u_ef12f03bb86637f397f6a0b3",
+    "name": "Gina"
+   },
+   "actor_email": "gina@alchemica.demo",
+   "actor_id": "u_ef12f03bb86637f397f6a0b3",
+   "at": 1795451529.2302258,
+   "detail": {
+    "now": 30,
+    "was": null
+   },
+   "id": 2,
+   "ip": "",
+   "target": "company:acme",
+   "workspace": "acme"
+  },
+  {
+   "action": "budget.set",
+   "actor": {
+    "email": "gina@alchemica.demo",
+    "id": "u_ef12f03bb86637f397f6a0b3",
+    "name": "Gina"
+   },
+   "actor_email": "gina@alchemica.demo",
+   "actor_id": "u_ef12f03bb86637f397f6a0b3",
+   "at": 1795451529.2291572,
+   "detail": {
+    "now": 400,
+    "was": null
+   },
+   "id": 1,
+   "ip": "",
+   "target": "group",
+   "workspace": ""
+  }
+ ],
+ "next_before": null,
+ "retention_days": 365
+}

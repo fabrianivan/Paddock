@@ -1,0 +1,51 @@
+{
+ "enabled": true,
+ "errors": {},
+ "items": [
+  {
+   "comments": [],
+   "components": [],
+   "description": "As a user I want this.",
+   "issue_type": "Story",
+   "job": {
+    "id": "91375e51",
+    "pr_url": "https://github.com/code-alchemica/x/pull/60",
+    "status": "done"
+   },
+   "key": "WEB-142",
+   "labels": [],
+   "priority": "High",
+   "project": "WEB",
+   "repo": "code-alchemica/web-app",
+   "repo_hint": null,
+   "source": "jira",
+   "status": "To Do",
+   "title": "Add a dark mode toggle to the header",
+   "updated": "2026-11-14T08:00:00.000+0000",
+   "url": "https://code-alchemica.atlassian.net/browse/WEB-142",
+   "workspace": "alchemica"
+  },
+  {
+   "comments": [],
+   "components": [],
+   "description": "As a user I want this.",
+   "issue_type": "Story",
+   "job": null,
+   "key": "API-87",
+   "labels": [],
+   "priority": "Medium",
+   "project": "API",
+   "repo": "code-alchemica/api",
+   "repo_hint": null,
+   "source": "jira",
+   "status": "To Do",
+   "title": "Expose /health and /ready endpoints",
+   "updated": "2026-11-14T08:00:00.000+0000",
+   "url": "https://code-alchemica.atlassian.net/browse/API-87",
+   "workspace": "alchemica"
+  }
+ ],
+ "workspaces": [
+  "alchemica"
+ ]
+}

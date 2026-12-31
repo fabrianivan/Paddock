@@ -1,0 +1,13 @@
+[
+ {
+  "cmd": "echo running e2e for $ALCHEMICA_KEY && sleep 1 && echo 12 passed",
+  "description": "",
+  "hook": "manual",
+  "kind": "cmd",
+  "name": "e2e",
+  "needs": [],
+  "on_fail": "fail",
+  "repos": [],
+  "workspaces": []
+ }
+]

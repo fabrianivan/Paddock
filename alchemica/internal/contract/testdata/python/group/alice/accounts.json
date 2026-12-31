@@ -1,0 +1,29 @@
+{
+ "mode": "group",
+ "providers": {
+  "atlassian": {
+   "connect_url": "/connect/atlassian",
+   "connected": true,
+   "label": "Atlassian",
+   "login": "alice@alchemica.demo",
+   "name": "Alice",
+   "sites": [
+    {
+     "name": "Code Alchemica",
+     "url": "https://code-alchemica.atlassian.net",
+     "workspace": "alchemica"
+    }
+   ],
+   "status": "ok"
+  },
+  "github": {
+   "connect_url": "/connect/github",
+   "connected": true,
+   "install_url": "http://localhost:21399/fake-github/apps/alchemica-demo/installations/new",
+   "label": "GitHub",
+   "login": "alice-gh",
+   "name": "Alice",
+   "status": "ok"
+  }
+ }
+}

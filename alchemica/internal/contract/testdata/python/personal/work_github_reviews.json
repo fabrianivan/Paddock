@@ -1,0 +1,24 @@
+{
+ "enabled": true,
+ "errors": {
+  "globex": "GitHub (Globex Retail) GET /user -> 503: site down"
+ },
+ "items": [
+  {
+   "author": "dimas",
+   "comments": 0,
+   "draft": false,
+   "number": 12,
+   "repo": "acme-logistics/warehouse",
+   "title": "WMS-20: Batch picking",
+   "updated": "2026-11-14T01:00:00Z",
+   "url": "https://github.com/acme-logistics/warehouse/pull/12",
+   "workspace": "acme"
+  }
+ ],
+ "workspaces": [
+  "alchemica",
+  "acme",
+  "globex"
+ ]
+}

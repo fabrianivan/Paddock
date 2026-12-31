@@ -1,0 +1,121 @@
+[
+ {
+  "accounts": [],
+  "budget": {
+   "label": "Alice Wibowo's monthly budget",
+   "limit_usd": 0.0,
+   "remaining_usd": null,
+   "scope": "person:u_9ab386d49578bf8b11c1e2a3",
+   "source": "default",
+   "spent_usd": 18.8061,
+   "state": "none"
+  },
+  "created_at": 1795451529.172541,
+  "email": "alice@alchemica.demo",
+  "id": "u_9ab386d49578bf8b11c1e2a3",
+  "is_group_admin": false,
+  "last_login_at": 1795451529.172541,
+  "name": "Alice Wibowo",
+  "roles": {
+   "alchemica": "member"
+  },
+  "spent_usd": 18.8061
+ },
+ {
+  "accounts": [],
+  "budget": {
+   "label": "Carol Santoso's monthly budget",
+   "limit_usd": 0.0,
+   "remaining_usd": null,
+   "scope": "person:u_86dcf6dfe74c4448cacd2e85",
+   "source": "default",
+   "spent_usd": 20.6313,
+   "state": "none"
+  },
+  "created_at": 1795451529.173794,
+  "email": "carol@acme.demo",
+  "id": "u_86dcf6dfe74c4448cacd2e85",
+  "is_group_admin": false,
+  "last_login_at": 1795451529.173794,
+  "name": "Carol Santoso",
+  "roles": {
+   "acme": "admin"
+  },
+  "spent_usd": 20.6313
+ },
+ {
+  "accounts": [],
+  "budget": {
+   "label": "Dan Prasetyo's monthly budget",
+   "limit_usd": 18.0,
+   "remaining_usd": 0.0,
+   "scope": "person:u_fc0a108b0ec5e03880126976",
+   "source": "admin",
+   "spent_usd": 24.579,
+   "state": "over"
+  },
+  "created_at": 1795451529.1732202,
+  "email": "dan@alchemica.demo",
+  "id": "u_fc0a108b0ec5e03880126976",
+  "is_group_admin": false,
+  "last_login_at": 1795451529.1732202,
+  "name": "Dan Prasetyo",
+  "roles": {
+   "alchemica": "member"
+  },
+  "spent_usd": 24.579
+ },
+ {
+  "accounts": [],
+  "budget": {
+   "label": "Erin's monthly budget",
+   "limit_usd": 25.0,
+   "remaining_usd": 0.0,
+   "scope": "person:u_f69be8a55d629d41b9cd8abc",
+   "source": "admin",
+   "spent_usd": 32.9231,
+   "state": "over"
+  },
+  "created_at": 1795451529.1744041,
+  "email": "erin@partners.demo",
+  "id": "u_f69be8a55d629d41b9cd8abc",
+  "is_group_admin": false,
+  "last_login_at": 1795451529.1744041,
+  "name": "Erin",
+  "roles": {},
+  "spent_usd": 32.9231
+ },
+ {
+  "accounts": [
+   {
+    "login": "gina@alchemica.demo",
+    "provider": "atlassian",
+    "status": "ok"
+   },
+   {
+    "login": "gina-gh",
+    "provider": "github",
+    "status": "ok"
+   }
+  ],
+  "budget": {
+   "label": "Gina's monthly budget",
+   "limit_usd": 0.0,
+   "remaining_usd": null,
+   "scope": "person:u_ef12f03bb86637f397f6a0b3",
+   "source": "default",
+   "spent_usd": 6.1185,
+   "state": "none"
+  },
+  "created_at": 1795451529.170202,
+  "email": "gina@alchemica.demo",
+  "id": "u_ef12f03bb86637f397f6a0b3",
+  "is_group_admin": true,
+  "last_login_at": 1795451537.207252,
+  "name": "Gina",
+  "roles": {
+   "alchemica": "member"
+  },
+  "spent_usd": 6.1185
+ }
+]

@@ -1,0 +1,23 @@
+{
+ "mode": "group",
+ "providers": {
+  "atlassian": {
+   "connect_url": "/connect/atlassian",
+   "connected": true,
+   "label": "Atlassian",
+   "login": "gina@alchemica.demo",
+   "name": "Gina",
+   "sites": [],
+   "status": "ok"
+  },
+  "github": {
+   "connect_url": "/connect/github",
+   "connected": true,
+   "install_url": "http://localhost:21399/fake-github/apps/alchemica-demo/installations/new",
+   "label": "GitHub",
+   "login": "gina-gh",
+   "name": "Gina",
+   "status": "ok"
+  }
+ }
+}

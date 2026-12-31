@@ -1,0 +1,197 @@
+{
+ "agent": {
+  "backend": "dry-run",
+  "effort": "high",
+  "max_budget_usd": 20.0,
+  "model": "claude-opus-5-5"
+ },
+ "auto_publish": false,
+ "config_path": null,
+ "draft_pr": true,
+ "max_concurrent_jobs": 2,
+ "mode": "personal",
+ "session_days": null,
+ "steps": [
+  {
+   "cmd": "test -f ALCHEMICA_NOTES.md",
+   "description": "",
+   "hook": "after_checks",
+   "kind": "cmd",
+   "name": "lint",
+   "needs": [],
+   "on_fail": "fail",
+   "repos": [],
+   "workspaces": []
+  },
+  {
+   "description": "",
+   "hook": "after_checks",
+   "kind": "llm",
+   "message": "Add a CHANGELOG entry for {key}: {title}",
+   "name": "changelog",
+   "needs": [
+    "lint"
+   ],
+   "on_fail": "fail",
+   "repos": [],
+   "workspaces": []
+  },
+  {
+   "cmd": "exit 2",
+   "description": "",
+   "hook": "after_checks",
+   "kind": "cmd",
+   "name": "audit",
+   "needs": [],
+   "on_fail": "warn",
+   "repos": [],
+   "workspaces": [
+    "acme"
+   ]
+  },
+  {
+   "cmd": "echo running e2e for $ALCHEMICA_KEY && sleep 1 && echo 12 passed",
+   "description": "",
+   "hook": "manual",
+   "kind": "cmd",
+   "name": "e2e",
+   "needs": [],
+   "on_fail": "fail",
+   "repos": [],
+   "workspaces": []
+  }
+ ],
+ "title": "Alchemica Group",
+ "version": "0.1.0",
+ "workspaces": [
+  {
+   "auto": {
+    "label": "alchemica",
+    "on": "",
+    "statuses": []
+   },
+   "color": "#6d4aff",
+   "default_repo": null,
+   "github": {
+    "enabled": true,
+    "web_url": "https://github.com"
+   },
+   "id": "alchemica",
+   "jira": {
+    "base_url": "https://code-alchemica.atlassian.net",
+    "enabled": true,
+    "projects": []
+   },
+   "name": "Code Alchemica",
+   "notify": {
+    "events": [
+     "awaiting_approval",
+     "done",
+     "failed"
+    ],
+    "slack": false,
+    "teams": false
+   },
+   "org": "code-alchemica",
+   "repos": [
+    {
+     "base_branch": null,
+     "components": [],
+     "labels": [],
+     "projects": [
+      "WEB"
+     ],
+     "repo": "code-alchemica/web-app",
+     "setup_command": null,
+     "test_command": "test -f ALCHEMICA_NOTES.md"
+    },
+    {
+     "base_branch": null,
+     "components": [],
+     "labels": [],
+     "projects": [
+      "API"
+     ],
+     "repo": "code-alchemica/api",
+     "setup_command": null,
+     "test_command": null
+    }
+   ]
+  },
+  {
+   "auto": {
+    "label": "alchemica",
+    "on": "",
+    "statuses": []
+   },
+   "color": "#0f9d8a",
+   "default_repo": null,
+   "github": {
+    "enabled": true,
+    "web_url": "https://github.com"
+   },
+   "id": "acme",
+   "jira": {
+    "base_url": "https://acme-logistics.atlassian.net",
+    "enabled": true,
+    "projects": []
+   },
+   "name": "Acme Logistics",
+   "notify": {
+    "events": [
+     "awaiting_approval",
+     "done",
+     "failed"
+    ],
+    "slack": false,
+    "teams": false
+   },
+   "org": "acme-logistics",
+   "repos": [
+    {
+     "base_branch": null,
+     "components": [],
+     "labels": [],
+     "projects": [
+      "OPS",
+      "WMS"
+     ],
+     "repo": "acme-logistics/warehouse",
+     "setup_command": null,
+     "test_command": null
+    }
+   ]
+  },
+  {
+   "auto": {
+    "label": "alchemica",
+    "on": "",
+    "statuses": []
+   },
+   "color": "#e0702e",
+   "default_repo": null,
+   "github": {
+    "enabled": true,
+    "web_url": "https://github.com"
+   },
+   "id": "globex",
+   "jira": {
+    "base_url": "https://globex-retail.atlassian.net",
+    "enabled": true,
+    "projects": []
+   },
+   "name": "Globex Retail",
+   "notify": {
+    "events": [
+     "awaiting_approval",
+     "done",
+     "failed"
+    ],
+    "slack": false,
+    "teams": false
+   },
+   "org": "globex-retail",
+   "repos": []
+  }
+ ]
+}

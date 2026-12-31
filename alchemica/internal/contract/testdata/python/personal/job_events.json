@@ -1,0 +1,954 @@
+[
+ {
+  "data": {
+   "note": "Code Alchemica",
+   "status": "queued"
+  },
+  "id": 1,
+  "job_id": "401869c7",
+  "ts": 1796024018.5666182,
+  "type": "status"
+ },
+ {
+  "data": {
+   "status": "running"
+  },
+  "id": 2,
+  "job_id": "401869c7",
+  "ts": 1796024018.568288,
+  "type": "status"
+ },
+ {
+  "data": {
+   "detail": "Code Alchemica",
+   "stage": "ticket",
+   "status": "start"
+  },
+  "id": 3,
+  "job_id": "401869c7",
+  "ts": 1796024018.569175,
+  "type": "stage"
+ },
+ {
+  "data": {
+   "comments": 0,
+   "components": [],
+   "description": "As a user I want this.",
+   "issue_type": "Story",
+   "key": "WEB-142",
+   "labels": [],
+   "priority": "High",
+   "project": "WEB",
+   "repo_hint": null,
+   "source": "jira",
+   "status": "To Do",
+   "title": "Add a dark mode toggle to the header",
+   "updated": "2026-11-14T08:00:00.000+0000",
+   "url": "https://code-alchemica.atlassian.net/browse/WEB-142",
+   "workspace": "alchemica"
+  },
+  "id": 4,
+  "job_id": "401869c7",
+  "ts": 1796024018.571955,
+  "type": "ticket"
+ },
+ {
+  "data": {
+   "detail": "WEB-142",
+   "stage": "ticket",
+   "status": "done"
+  },
+  "id": 5,
+  "job_id": "401869c7",
+  "ts": 1796024018.572358,
+  "type": "stage"
+ },
+ {
+  "data": {
+   "detail": "",
+   "stage": "workspace",
+   "status": "start"
+  },
+  "id": 6,
+  "job_id": "401869c7",
+  "ts": 1796024018.5740778,
+  "type": "stage"
+ },
+ {
+  "data": {
+   "line": "Cloning into 'web-app'...",
+   "stream": "git"
+  },
+  "id": 7,
+  "job_id": "401869c7",
+  "ts": 1796024018.593707,
+  "type": "log"
+ },
+ {
+  "data": {
+   "line": "warning: filtering not recognized by server, ignoring",
+   "stream": "git"
+  },
+  "id": 8,
+  "job_id": "401869c7",
+  "ts": 1796024018.614048,
+  "type": "log"
+ },
+ {
+  "data": {
+   "line": "Preparing worktree (new branch 'alchemica/web-142-add-a-dark-mode-toggle-to-the-he')",
+   "stream": "git"
+  },
+  "id": 9,
+  "job_id": "401869c7",
+  "ts": 1796024018.689101,
+  "type": "log"
+ },
+ {
+  "data": {
+   "line": "branch 'alchemica/web-142-add-a-dark-mode-toggle-to-the-he' set up to track 'origin/main'.",
+   "stream": "git"
+  },
+  "id": 10,
+  "job_id": "401869c7",
+  "ts": 1796024018.697825,
+  "type": "log"
+ },
+ {
+  "data": {
+   "line": "HEAD is now at e1e266f init",
+   "stream": "git"
+  },
+  "id": 11,
+  "job_id": "401869c7",
+  "ts": 1796024018.709837,
+  "type": "log"
+ },
+ {
+  "data": {
+   "detail": "code-alchemica/web-app @ alchemica/web-142-add-a-dark-mode-toggle-to-the-he",
+   "stage": "workspace",
+   "status": "done"
+  },
+  "id": 12,
+  "job_id": "401869c7",
+  "ts": 1796024018.712248,
+  "type": "stage"
+ },
+ {
+  "data": {
+   "detail": "",
+   "stage": "agent",
+   "status": "start"
+  },
+  "id": 13,
+  "job_id": "401869c7",
+  "ts": 1796024018.7133188,
+  "type": "stage"
+ },
+ {
+  "data": {
+   "model": "dry-run",
+   "session_id": "dry-alchemica-web-142-add-a-dark-mode-toggle-to-the-he"
+  },
+  "id": 14,
+  "job_id": "401869c7",
+  "ts": 1796024018.713759,
+  "type": "agent.init"
+ },
+ {
+  "data": {
+   "text": "Dry run: reading the work item and exploring `code-alchemica/web-app`."
+  },
+  "id": 15,
+  "job_id": "401869c7",
+  "ts": 1796024018.714386,
+  "type": "agent.text"
+ },
+ {
+  "data": {
+   "id": "t1",
+   "name": "TodoWrite",
+   "todos": [
+    {
+     "content": "Understand the ticket",
+     "status": "completed"
+    },
+    {
+     "content": "Write ALCHEMICA_NOTES.md",
+     "status": "in_progress"
+    }
+   ]
+  },
+  "id": 16,
+  "job_id": "401869c7",
+  "ts": 1796024019.315962,
+  "type": "agent.tool"
+ },
+ {
+  "data": {
+   "id": "t2",
+   "name": "Write",
+   "path": "ALCHEMICA_NOTES.md"
+  },
+  "id": 17,
+  "job_id": "401869c7",
+  "ts": 1796024019.919996,
+  "type": "agent.tool"
+ },
+ {
+  "data": {
+   "id": "t2",
+   "is_error": false,
+   "output": "wrote ALCHEMICA_NOTES.md"
+  },
+  "id": 18,
+  "job_id": "401869c7",
+  "ts": 1796024020.524878,
+  "type": "agent.tool_result"
+ },
+ {
+  "data": {
+   "text": "Dry run for WEB-142: added ALCHEMICA_NOTES.md. No model was called."
+  },
+  "id": 19,
+  "job_id": "401869c7",
+  "ts": 1796024020.525929,
+  "type": "agent.text"
+ },
+ {
+  "data": {
+   "cost_usd": 0,
+   "duration_ms": 0,
+   "is_error": false,
+   "result": "Dry run for WEB-142: added ALCHEMICA_NOTES.md. No model was called.",
+   "subtype": "success",
+   "turns": 1
+  },
+  "id": 20,
+  "job_id": "401869c7",
+  "ts": 1796024020.526688,
+  "type": "agent.result"
+ },
+ {
+  "data": {
+   "detail": "success",
+   "stage": "agent",
+   "status": "done"
+  },
+  "id": 21,
+  "job_id": "401869c7",
+  "ts": 1796024020.528482,
+  "type": "stage"
+ },
+ {
+  "data": {
+   "detail": "test -f ALCHEMICA_NOTES.md",
+   "stage": "checks",
+   "status": "start"
+  },
+  "id": 22,
+  "job_id": "401869c7",
+  "ts": 1796024020.529433,
+  "type": "stage"
+ },
+ {
+  "data": {
+   "command": "test -f ALCHEMICA_NOTES.md",
+   "exit_code": 0,
+   "passed": true,
+   "tail": ""
+  },
+  "id": 23,
+  "job_id": "401869c7",
+  "ts": 1796024020.5394912,
+  "type": "checks"
+ },
+ {
+  "data": {
+   "detail": "exit 0",
+   "stage": "checks",
+   "status": "done"
+  },
+  "id": 24,
+  "job_id": "401869c7",
+  "ts": 1796024020.539689,
+  "type": "stage"
+ },
+ {
+  "data": {
+   "detail": "test -f ALCHEMICA_NOTES.md",
+   "hook": "after_checks",
+   "kind": "cmd",
+   "name": "lint",
+   "status": "start"
+  },
+  "id": 25,
+  "job_id": "401869c7",
+  "ts": 1796024020.540258,
+  "type": "step"
+ },
+ {
+  "data": {
+   "exit_code": 0,
+   "hook": "after_checks",
+   "kind": "cmd",
+   "name": "lint",
+   "status": "done",
+   "tail": ""
+  },
+  "id": 26,
+  "job_id": "401869c7",
+  "ts": 1796024020.549279,
+  "type": "step"
+ },
+ {
+  "data": {
+   "detail": "",
+   "hook": "after_checks",
+   "kind": "llm",
+   "name": "changelog",
+   "status": "start"
+  },
+  "id": 27,
+  "job_id": "401869c7",
+  "ts": 1796024020.54971,
+  "type": "step"
+ },
+ {
+  "data": {
+   "detail": "changelog",
+   "stage": "agent",
+   "status": "start"
+  },
+  "id": 28,
+  "job_id": "401869c7",
+  "ts": 1796024020.550439,
+  "type": "stage"
+ },
+ {
+  "data": {
+   "model": "dry-run",
+   "session_id": "dry-alchemica-web-142-add-a-dark-mode-toggle-to-the-he"
+  },
+  "id": 29,
+  "job_id": "401869c7",
+  "ts": 1796024020.55088,
+  "type": "agent.init"
+ },
+ {
+  "data": {
+   "text": "Dry run: reading the work item and exploring `code-alchemica/web-app`."
+  },
+  "id": 30,
+  "job_id": "401869c7",
+  "ts": 1796024020.5513039,
+  "type": "agent.text"
+ },
+ {
+  "data": {
+   "id": "t1",
+   "name": "TodoWrite",
+   "todos": [
+    {
+     "content": "Understand the ticket",
+     "status": "completed"
+    },
+    {
+     "content": "Write ALCHEMICA_NOTES.md",
+     "status": "in_progress"
+    }
+   ]
+  },
+  "id": 31,
+  "job_id": "401869c7",
+  "ts": 1796024021.1526651,
+  "type": "agent.tool"
+ },
+ {
+  "data": {
+   "id": "t2",
+   "name": "Write",
+   "path": "ALCHEMICA_NOTES.md"
+  },
+  "id": 32,
+  "job_id": "401869c7",
+  "ts": 1796024021.7545521,
+  "type": "agent.tool"
+ },
+ {
+  "data": {
+   "id": "t2",
+   "is_error": false,
+   "output": "wrote ALCHEMICA_NOTES.md"
+  },
+  "id": 33,
+  "job_id": "401869c7",
+  "ts": 1796024022.3580291,
+  "type": "agent.tool_result"
+ },
+ {
+  "data": {
+   "text": "Dry run for WEB-142: added ALCHEMICA_NOTES.md. No model was called."
+  },
+  "id": 34,
+  "job_id": "401869c7",
+  "ts": 1796024022.359435,
+  "type": "agent.text"
+ },
+ {
+  "data": {
+   "cost_usd": 0,
+   "duration_ms": 0,
+   "is_error": false,
+   "result": "Dry run for WEB-142: added ALCHEMICA_NOTES.md. No model was called.",
+   "subtype": "success",
+   "turns": 1
+  },
+  "id": 35,
+  "job_id": "401869c7",
+  "ts": 1796024022.3599832,
+  "type": "agent.result"
+ },
+ {
+  "data": {
+   "detail": "success",
+   "stage": "agent",
+   "status": "done"
+  },
+  "id": 36,
+  "job_id": "401869c7",
+  "ts": 1796024022.3625548,
+  "type": "stage"
+ },
+ {
+  "data": {
+   "detail": "success",
+   "hook": "after_checks",
+   "kind": "llm",
+   "name": "changelog",
+   "status": "done"
+  },
+  "id": 37,
+  "job_id": "401869c7",
+  "ts": 1796024022.3642712,
+  "type": "step"
+ },
+ {
+  "data": {
+   "commits": 0,
+   "stat": " ALCHEMICA_NOTES.md | 27 +++++++++++++++++++++++++++\n 1 file changed, 27 insertions(+)",
+   "uncommitted": true
+  },
+  "id": 38,
+  "job_id": "401869c7",
+  "ts": 1796024022.536889,
+  "type": "diff"
+ },
+ {
+  "data": {
+   "detail": "waiting for your approval to push and open a PR",
+   "stage": "review",
+   "status": "start"
+  },
+  "id": 39,
+  "job_id": "401869c7",
+  "ts": 1796024022.539191,
+  "type": "stage"
+ },
+ {
+  "data": {
+   "status": "awaiting_approval"
+  },
+  "id": 40,
+  "job_id": "401869c7",
+  "ts": 1796024022.5401049,
+  "type": "status"
+ },
+ {
+  "data": {
+   "text": "also update the README"
+  },
+  "id": 41,
+  "job_id": "401869c7",
+  "ts": 1796024022.7610722,
+  "type": "user.message"
+ },
+ {
+  "data": {
+   "status": "running"
+  },
+  "id": 42,
+  "job_id": "401869c7",
+  "ts": 1796024022.7624052,
+  "type": "status"
+ },
+ {
+  "data": {
+   "detail": "resuming session",
+   "stage": "agent",
+   "status": "start"
+  },
+  "id": 43,
+  "job_id": "401869c7",
+  "ts": 1796024022.763169,
+  "type": "stage"
+ },
+ {
+  "data": {
+   "model": "dry-run",
+   "session_id": "dry-alchemica-web-142-add-a-dark-mode-toggle-to-the-he"
+  },
+  "id": 44,
+  "job_id": "401869c7",
+  "ts": 1796024022.7635882,
+  "type": "agent.init"
+ },
+ {
+  "data": {
+   "text": "Dry run: reading the work item and exploring `code-alchemica/web-app`."
+  },
+  "id": 45,
+  "job_id": "401869c7",
+  "ts": 1796024022.764077,
+  "type": "agent.text"
+ },
+ {
+  "data": {
+   "id": "t1",
+   "name": "TodoWrite",
+   "todos": [
+    {
+     "content": "Understand the ticket",
+     "status": "completed"
+    },
+    {
+     "content": "Write ALCHEMICA_NOTES.md",
+     "status": "in_progress"
+    }
+   ]
+  },
+  "id": 46,
+  "job_id": "401869c7",
+  "ts": 1796024023.3654048,
+  "type": "agent.tool"
+ },
+ {
+  "data": {
+   "id": "t2",
+   "name": "Write",
+   "path": "ALCHEMICA_NOTES.md"
+  },
+  "id": 47,
+  "job_id": "401869c7",
+  "ts": 1796024023.9673421,
+  "type": "agent.tool"
+ },
+ {
+  "data": {
+   "id": "t2",
+   "is_error": false,
+   "output": "wrote ALCHEMICA_NOTES.md"
+  },
+  "id": 48,
+  "job_id": "401869c7",
+  "ts": 1796024024.56974,
+  "type": "agent.tool_result"
+ },
+ {
+  "data": {
+   "text": "Dry run for WEB-142: added ALCHEMICA_NOTES.md. No model was called."
+  },
+  "id": 49,
+  "job_id": "401869c7",
+  "ts": 1796024024.5716321,
+  "type": "agent.text"
+ },
+ {
+  "data": {
+   "cost_usd": 0,
+   "duration_ms": 0,
+   "is_error": false,
+   "result": "Dry run for WEB-142: added ALCHEMICA_NOTES.md. No model was called.",
+   "subtype": "success",
+   "turns": 1
+  },
+  "id": 50,
+  "job_id": "401869c7",
+  "ts": 1796024024.5721972,
+  "type": "agent.result"
+ },
+ {
+  "data": {
+   "detail": "success",
+   "stage": "agent",
+   "status": "done"
+  },
+  "id": 51,
+  "job_id": "401869c7",
+  "ts": 1796024024.573981,
+  "type": "stage"
+ },
+ {
+  "data": {
+   "detail": "test -f ALCHEMICA_NOTES.md",
+   "stage": "checks",
+   "status": "start"
+  },
+  "id": 52,
+  "job_id": "401869c7",
+  "ts": 1796024024.575062,
+  "type": "stage"
+ },
+ {
+  "data": {
+   "command": "test -f ALCHEMICA_NOTES.md",
+   "exit_code": 0,
+   "passed": true,
+   "tail": ""
+  },
+  "id": 53,
+  "job_id": "401869c7",
+  "ts": 1796024024.584266,
+  "type": "checks"
+ },
+ {
+  "data": {
+   "detail": "exit 0",
+   "stage": "checks",
+   "status": "done"
+  },
+  "id": 54,
+  "job_id": "401869c7",
+  "ts": 1796024024.58466,
+  "type": "stage"
+ },
+ {
+  "data": {
+   "detail": "test -f ALCHEMICA_NOTES.md",
+   "hook": "after_checks",
+   "kind": "cmd",
+   "name": "lint",
+   "status": "start"
+  },
+  "id": 55,
+  "job_id": "401869c7",
+  "ts": 1796024024.585236,
+  "type": "step"
+ },
+ {
+  "data": {
+   "exit_code": 0,
+   "hook": "after_checks",
+   "kind": "cmd",
+   "name": "lint",
+   "status": "done",
+   "tail": ""
+  },
+  "id": 56,
+  "job_id": "401869c7",
+  "ts": 1796024024.594256,
+  "type": "step"
+ },
+ {
+  "data": {
+   "detail": "",
+   "hook": "after_checks",
+   "kind": "llm",
+   "name": "changelog",
+   "status": "start"
+  },
+  "id": 57,
+  "job_id": "401869c7",
+  "ts": 1796024024.5947928,
+  "type": "step"
+ },
+ {
+  "data": {
+   "detail": "changelog",
+   "stage": "agent",
+   "status": "start"
+  },
+  "id": 58,
+  "job_id": "401869c7",
+  "ts": 1796024024.595666,
+  "type": "stage"
+ },
+ {
+  "data": {
+   "model": "dry-run",
+   "session_id": "dry-alchemica-web-142-add-a-dark-mode-toggle-to-the-he"
+  },
+  "id": 59,
+  "job_id": "401869c7",
+  "ts": 1796024024.596235,
+  "type": "agent.init"
+ },
+ {
+  "data": {
+   "text": "Dry run: reading the work item and exploring `code-alchemica/web-app`."
+  },
+  "id": 60,
+  "job_id": "401869c7",
+  "ts": 1796024024.598142,
+  "type": "agent.text"
+ },
+ {
+  "data": {
+   "id": "t1",
+   "name": "TodoWrite",
+   "todos": [
+    {
+     "content": "Understand the ticket",
+     "status": "completed"
+    },
+    {
+     "content": "Write ALCHEMICA_NOTES.md",
+     "status": "in_progress"
+    }
+   ]
+  },
+  "id": 61,
+  "job_id": "401869c7",
+  "ts": 1796024025.202341,
+  "type": "agent.tool"
+ },
+ {
+  "data": {
+   "id": "t2",
+   "name": "Write",
+   "path": "ALCHEMICA_NOTES.md"
+  },
+  "id": 62,
+  "job_id": "401869c7",
+  "ts": 1796024025.807474,
+  "type": "agent.tool"
+ },
+ {
+  "data": {
+   "id": "t2",
+   "is_error": false,
+   "output": "wrote ALCHEMICA_NOTES.md"
+  },
+  "id": 63,
+  "job_id": "401869c7",
+  "ts": 1796024026.412114,
+  "type": "agent.tool_result"
+ },
+ {
+  "data": {
+   "text": "Dry run for WEB-142: added ALCHEMICA_NOTES.md. No model was called."
+  },
+  "id": 64,
+  "job_id": "401869c7",
+  "ts": 1796024026.413645,
+  "type": "agent.text"
+ },
+ {
+  "data": {
+   "cost_usd": 0,
+   "duration_ms": 0,
+   "is_error": false,
+   "result": "Dry run for WEB-142: added ALCHEMICA_NOTES.md. No model was called.",
+   "subtype": "success",
+   "turns": 1
+  },
+  "id": 65,
+  "job_id": "401869c7",
+  "ts": 1796024026.414121,
+  "type": "agent.result"
+ },
+ {
+  "data": {
+   "detail": "success",
+   "stage": "agent",
+   "status": "done"
+  },
+  "id": 66,
+  "job_id": "401869c7",
+  "ts": 1796024026.4162061,
+  "type": "stage"
+ },
+ {
+  "data": {
+   "detail": "success",
+   "hook": "after_checks",
+   "kind": "llm",
+   "name": "changelog",
+   "status": "done"
+  },
+  "id": 67,
+  "job_id": "401869c7",
+  "ts": 1796024026.41766,
+  "type": "step"
+ },
+ {
+  "data": {
+   "commits": 0,
+   "stat": " ALCHEMICA_NOTES.md | 43 +++++++++++++++++++++++++++++++++++++++++++\n 1 file changed, 43 insertions(+)",
+   "uncommitted": true
+  },
+  "id": 68,
+  "job_id": "401869c7",
+  "ts": 1796024026.5564501,
+  "type": "diff"
+ },
+ {
+  "data": {
+   "detail": "waiting for your approval to push and open a PR",
+   "stage": "review",
+   "status": "start"
+  },
+  "id": 69,
+  "job_id": "401869c7",
+  "ts": 1796024026.558825,
+  "type": "stage"
+ },
+ {
+  "data": {
+   "status": "awaiting_approval"
+  },
+  "id": 70,
+  "job_id": "401869c7",
+  "ts": 1796024026.559846,
+  "type": "status"
+ },
+ {
+  "data": {},
+  "id": 71,
+  "job_id": "401869c7",
+  "ts": 1796024026.8503098,
+  "type": "user.approve"
+ },
+ {
+  "data": {
+   "status": "running"
+  },
+  "id": 72,
+  "job_id": "401869c7",
+  "ts": 1796024026.85163,
+  "type": "status"
+ },
+ {
+  "data": {
+   "detail": "approved",
+   "stage": "review",
+   "status": "done"
+  },
+  "id": 73,
+  "job_id": "401869c7",
+  "ts": 1796024026.851952,
+  "type": "stage"
+ },
+ {
+  "data": {
+   "status": "publishing"
+  },
+  "id": 74,
+  "job_id": "401869c7",
+  "ts": 1796024026.85244,
+  "type": "status"
+ },
+ {
+  "data": {
+   "detail": "",
+   "stage": "publish",
+   "status": "start"
+  },
+  "id": 75,
+  "job_id": "401869c7",
+  "ts": 1796024026.852906,
+  "type": "stage"
+ },
+ {
+  "data": {
+   "line": "[alchemica/web-142-add-a-dark-mode-toggle-to-the-he 3285674] WEB-142: Add a dark mode toggle to the header",
+   "stream": "git"
+  },
+  "id": 76,
+  "job_id": "401869c7",
+  "ts": 1796024026.939171,
+  "type": "log"
+ },
+ {
+  "data": {
+   "line": " 1 file changed, 43 insertions(+)",
+   "stream": "git"
+  },
+  "id": 77,
+  "job_id": "401869c7",
+  "ts": 1796024026.940786,
+  "type": "log"
+ },
+ {
+  "data": {
+   "line": " create mode 100644 ALCHEMICA_NOTES.md",
+   "stream": "git"
+  },
+  "id": 78,
+  "job_id": "401869c7",
+  "ts": 1796024026.941055,
+  "type": "log"
+ },
+ {
+  "data": {
+   "line": "To file:///tmp/claude-501/alchemica-demo-personal/remotes/code-alchemica/web-app.git",
+   "stream": "git"
+  },
+  "id": 79,
+  "job_id": "401869c7",
+  "ts": 1796024027.0184278,
+  "type": "log"
+ },
+ {
+  "data": {
+   "line": " * [new branch]      HEAD -> alchemica/web-142-add-a-dark-mode-toggle-to-the-he",
+   "stream": "git"
+  },
+  "id": 80,
+  "job_id": "401869c7",
+  "ts": 1796024027.0194108,
+  "type": "log"
+ },
+ {
+  "data": {
+   "line": "branch 'alchemica/web-142-add-a-dark-mode-toggle-to-the-he' set up to track 'origin/alchemica/web-142-add-a-dark-mode-toggle-to-the-he'.",
+   "stream": "git"
+  },
+  "id": 81,
+  "job_id": "401869c7",
+  "ts": 1796024027.0208519,
+  "type": "log"
+ },
+ {
+  "data": {
+   "draft": true,
+   "number": 60,
+   "url": "https://github.com/code-alchemica/x/pull/60"
+  },
+  "id": 82,
+  "job_id": "401869c7",
+  "ts": 1796024027.023212,
+  "type": "pr"
+ },
+ {
+  "data": {
+   "detail": "https://github.com/code-alchemica/x/pull/60",
+   "stage": "publish",
+   "status": "done"
+  },
+  "id": 83,
+  "job_id": "401869c7",
+  "ts": 1796024027.023655,
+  "type": "stage"
+ },
+ {
+  "data": {
+   "status": "done"
+  },
+  "id": 84,
+  "job_id": "401869c7",
+  "ts": 1796024027.024829,
+  "type": "status"
+ }
+]

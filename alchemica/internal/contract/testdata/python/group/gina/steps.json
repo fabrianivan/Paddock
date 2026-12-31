@@ -1,0 +1,37 @@
+[
+ {
+  "cmd": "test -f ALCHEMICA_NOTES.md",
+  "description": "",
+  "hook": "after_checks",
+  "kind": "cmd",
+  "name": "lint",
+  "needs": [],
+  "on_fail": "fail",
+  "repos": [],
+  "workspaces": []
+ },
+ {
+  "description": "",
+  "hook": "after_checks",
+  "kind": "llm",
+  "message": "Add a CHANGELOG entry for {key}",
+  "name": "changelog",
+  "needs": [
+   "lint"
+  ],
+  "on_fail": "fail",
+  "repos": [],
+  "workspaces": []
+ },
+ {
+  "cmd": "echo e2e for $ALCHEMICA_KEY",
+  "description": "",
+  "hook": "manual",
+  "kind": "cmd",
+  "name": "e2e",
+  "needs": [],
+  "on_fail": "fail",
+  "repos": [],
+  "workspaces": []
+ }
+]

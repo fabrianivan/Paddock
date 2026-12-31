@@ -1,0 +1,56 @@
+[
+ {
+  "auto": {
+   "label": "alchemica",
+   "on": "label",
+   "statuses": []
+  },
+  "color": "#6d4aff",
+  "default_repo": null,
+  "github": {
+   "enabled": false,
+   "web_url": "http://localhost:21399/fake-github"
+  },
+  "id": "alchemica",
+  "jira": {
+   "base_url": "https://code-alchemica.atlassian.net",
+   "enabled": false,
+   "projects": []
+  },
+  "name": "Code Alchemica",
+  "notify": {
+   "events": [
+    "awaiting_approval",
+    "done",
+    "failed"
+   ],
+   "slack": true,
+   "teams": false
+  },
+  "org": "code-alchemica",
+  "repos": [
+   {
+    "base_branch": null,
+    "components": [],
+    "labels": [],
+    "projects": [
+     "WEB"
+    ],
+    "repo": "code-alchemica/web-app",
+    "setup_command": null,
+    "test_command": "test -f ALCHEMICA_NOTES.md"
+   },
+   {
+    "base_branch": null,
+    "components": [],
+    "labels": [],
+    "projects": [
+     "API"
+    ],
+    "repo": "code-alchemica/api",
+    "setup_command": null,
+    "test_command": null
+   }
+  ]
+ }
+]

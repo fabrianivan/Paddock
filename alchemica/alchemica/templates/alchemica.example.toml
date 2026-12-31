@@ -1,0 +1,187 @@
+# alchemica configuration. Secrets live in .env, not here.
+# One alchemica can serve several companies: add one [[workspaces]] block per company.
+
+[general]
+name = "Alchemica Group"          # dashboard title
+branch_prefix = "alchemica/"      # job branches look like alchemica/web-123-add-dark-mode
+
+# ---- defaults every company inherits (override inside a workspace) -----------------------
+[jira]
+api_version = 3                   # 3 = Jira Cloud, 2 = Jira Server / Data Center
+jql = "assignee = currentUser() AND statusCategory != Done ORDER BY priority DESC, updated DESC"
+transition_on_start = ""          # e.g. "In Progress" (blank = leave tickets alone)
+transition_on_pr = ""             # e.g. "In Review"
+comment_on_pr = true              # post the PR link on the ticket
+
+[github]
+git_protocol = "https"            # "https" uses the GitHub token; "ssh" uses your SSH key
+# author_name = "Your Name"       # commit identity, if git has none configured
+# author_email = "you@example.com"
+
+# ---- companies ----------------------------------------------------------------------------
+# Secrets per company come from .env: JIRA_API_TOKEN_<ID>, JIRA_EMAIL_<ID>, GITHUB_TOKEN_<ID>
+# (ID upper-cased, dashes → underscores), falling back to the shared JIRA_API_TOKEN,
+# JIRA_EMAIL and GITHUB_TOKEN. One Atlassian API token works on every Jira Cloud site your
+# account can open, so the shared ones are often enough.
+
+[[workspaces]]
+id = "alchemica"                  # short id used in commands: build alchemica:WEB-12
+name = "Code Alchemica"
+color = "#6d4aff"
+github_org = "code-alchemica"
+default_repo = "monorepo"         # used when no rule matches (blank = ask)
+email_domains = ["alchemica.co"]  # group mode: everyone signing in with these domains is a member
+admins = ["lead@alchemica.co"]    # group mode: company admins (see and cancel every job here)
+# members = ["contractor@gmail.com"]
+
+[workspaces.jira]
+base_url = "https://code-alchemica.atlassian.net"
+projects = ["WEB", "API"]         # project keys that live here: `build WEB-12` needs no prefix
+
+[[workspaces.repos]]
+repo = "web-app"                  # org is added: code-alchemica/web-app
+projects = ["WEB"]
+setup_command = "npm ci"
+test_command = "npm test -- --watch=false"
+
+[[workspaces.repos]]
+repo = "api"
+projects = ["API"]
+base_branch = "develop"
+test_command = "uv run pytest -q"
+
+[[workspaces]]
+id = "acme"
+name = "Acme Logistics"
+github_org = "acme-logistics"
+email_domains = ["acme-logistics.com"]
+
+[workspaces.jira]
+base_url = "https://acme-logistics.atlassian.net"
+projects = ["OPS", "WMS"]
+transition_on_pr = "Code Review"  # this company's workflow uses a different status name
+# cloud_id = "…"                  # set for scoped API tokens; find it at <base_url>/_edge/tenant_info
+
+[workspaces.notify]                # where this company hears about jobs (group or personal mode)
+events = ["awaiting_approval", "done", "failed"]  # channel URLs: SLACK_WEBHOOK_URL_ACME / TEAMS_WEBHOOK_URL_ACME
+
+[workspaces.auto]                  # group mode: jobs that start themselves from Jira / GitHub webhooks
+on = "label"                       # "label" | "assigned" | "status" (with statuses = [...]); leave out = off
+label = "alchemica"                # people must also opt in on their Settings page
+
+[[workspaces.repos]]
+repo = "warehouse"
+projects = ["WMS"]
+test_command = "go test ./..."
+
+# A company on self-hosted Jira and GitHub Enterprise:
+# [[workspaces]]
+# id = "nusantara"
+# name = "Nusantara Retail"
+# github_org = "retail"
+# [workspaces.jira]
+# base_url = "https://jira.nusantara.co.id"
+# api_version = 2                 # Data Center: uses JIRA_API_TOKEN_NUSANTARA as a personal access token
+# [workspaces.github]
+# api_url = "https://github.nusantara.co.id/api/v3"
+# web_url = "https://github.nusantara.co.id"
+
+# ---- zrb-style custom steps (more in alchemica_init.py) --------------------------------
+# hook: after_workspace | after_agent | after_checks | before_publish | after_publish | manual
+# on_fail: fail (stop the job) | warn (note it, keep going) | fix (give it to the agent, retry)
+
+[[tasks]]
+name = "lint"
+cmd = "npm run lint"
+hook = "after_checks"
+repos = ["web-app"]
+on_fail = "fix"
+
+[[tasks]]
+name = "e2e"
+cmd = "npm run e2e"
+hook = "manual"                   # a ▶ e2e button on the job, or `run e2e on <job>`
+repos = ["web-app"]
+
+# ---- where agent runs, tests and steps execute -----------------------------------------
+[sandbox]
+mode = "local"                    # "docker" in group mode: one locked-down container per job
+# image = "alchemica-runner:latest"   # build: docker build -f deploy/runner.Dockerfile -t alchemica-runner .
+# network = "per-job"                # each job gets its own --internal network that only the two
+                                      # proxies join (a network name instead = one shared network;
+                                      # jobs could then reach each other: personal use only)
+# llm_proxy_container = "alchemica-llm-proxy"        # the proxy containers alchemica attaches to
+# egress_proxy_container = "alchemica-egress-proxy"  # each job's network
+# runtime = "runsc"                   # gVisor, if installed
+# cpus = 2.0
+# memory = "4g"
+# pids = 512
+# timeout_minutes = 120
+# llm_proxy_url = "http://llm-proxy:8787"
+# egress_proxy_url = "http://egress-proxy:3128"
+# extra_egress_allow = ["artifactory.acme-logistics.com"]
+# host_home = "/srv/alchemica"        # if the worker itself runs in a container: ALCHEMICA_HOME on the host
+
+[pipeline]
+auto_publish = false              # false = you approve in the dashboard before push + PR
+draft_pr = true
+max_concurrent_jobs = 2
+
+# ---- monthly budgets on the group's Claude key (USD; calendar months, UTC; 0 = no limit) -------
+# Group admins can override any of these on the admin page (/admin).
+[budgets]
+group_monthly_usd = 0
+company_monthly_usd = 0            # each company, unless listed in `companies`
+person_monthly_usd = 0             # each person (across all companies), unless listed in `people`
+# companies = { acme = 800 }
+# people = { "lead@alchemica.co" = 300 }
+warn_at = 0.8                      # people see a warning from 80% of a limit
+
+[audit]
+retention_days = 365               # how long the audit log keeps entries (0 = forever)
+
+[database]
+# url = "postgresql+psycopg://alchemica@db.internal/alchemica"   # shared server (pip install "alchemica[postgres]")
+# blank = SQLite in ~/.alchemica (personal use). ALCHEMICA_DATABASE_URL overrides this.
+
+# ---- group mode: one shared alchemica, everyone signs in with the group's SSO ----------
+[group]
+enabled = false
+public_url = "https://alchemica.your-group.com"   # register <public_url>/auth/callback as the redirect URI
+admins = ["it-lead@alchemica.co"]                  # group admins: see and manage everything
+allowed_domains = ["alchemica.co", "acme-logistics.com"]   # who may sign in at all (blank = anyone the IdP accepts)
+session_days = 7
+
+[group.oidc]
+issuer = "https://accounts.google.com"             # Microsoft Entra: https://login.microsoftonline.com/<tenant-id>/v2.0
+client_id = ""                                     # client secret: ALCHEMICA_OIDC_CLIENT_SECRET in .env
+label = "Google"                                   # "Sign in with Google"
+
+# Everyone connects their OWN Atlassian and GitHub accounts; alchemica acts with their access.
+[group.atlassian]                                  # developer.atlassian.com → OAuth 2.0 integration
+client_id = ""                                     # secret: ALCHEMICA_ATLASSIAN_CLIENT_SECRET
+                                                   # callback: <public_url>/connect/atlassian/callback
+
+[group.github]                                     # a GitHub App, installed on each company's org
+client_id = ""                                     # secret: ALCHEMICA_GITHUB_APP_CLIENT_SECRET
+slug = "alchemica-your-group"                      # github.com/apps/<slug>
+                                                   # callback: <public_url>/connect/github/callback
+# web_url = "https://github.example.com"           # GitHub Enterprise
+# api_url = "https://github.example.com/api/v3"
+
+[server]
+host = "127.0.0.1"                # personal mode: binding elsewhere requires ALCHEMICA_SERVER_TOKEN
+port = 21312
+
+[agent]
+backend = "claude"                # "claude", or "dry-run" to try the flow without model calls
+model = "claude-opus-5-5"
+effort = "high"                   # low | medium | high | xhigh | max
+max_turns = 200
+max_budget_usd = 20.0             # per agent run
+fix_attempts = 1                  # times to hand a failing test or step back to the agent
+allow_web = true                  # WebFetch / WebSearch for docs
+os_sandbox = false                # run the agent's shell commands in Claude Code's OS sandbox
+extra_instructions = """
+"""
+# extra_blocked_commands = ['\bprisma\s+migrate\s+deploy\b']

@@ -1,0 +1,19 @@
+# Only alchemica/, web/, pyproject.toml and README.md go into images.
+.venv
+.git
+.claude
+.pytest_cache
+**/__pycache__
+**/*.pyc
+tests
+deploy/.env
+deploy/alchemica.toml
+deploy/data
+*.db
+dev
+deploy/integrations.env
+web/node_modules
+web/test-results
+web/playwright-report
+alchemica/static/app
+desktop

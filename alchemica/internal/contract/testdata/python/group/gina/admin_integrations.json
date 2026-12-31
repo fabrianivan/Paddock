@@ -1,0 +1,175 @@
+{
+ "can_test": true,
+ "companies": [
+  {
+   "auto": {
+    "on": "label",
+    "rule": "when the label \u201calchemica\u201d is added to a ticket assigned to you"
+   },
+   "color": "#6d4aff",
+   "events": [
+    "awaiting_approval",
+    "done",
+    "failed"
+   ],
+   "id": "alchemica",
+   "jira_webhook": {
+    "secret_set": false,
+    "site": "https://code-alchemica.atlassian.net",
+    "url": "http://localhost:21399/hooks/jira/alchemica"
+   },
+   "name": "Code Alchemica",
+   "own_slack_bot": false,
+   "slack": true,
+   "slack_dm": true,
+   "teams": false
+  },
+  {
+   "auto": {
+    "on": "status",
+    "rule": "when a ticket assigned to you moves to \u201cSelected for Development\u201d"
+   },
+   "color": "#0f9d8a",
+   "events": [
+    "awaiting_approval",
+    "done",
+    "failed"
+   ],
+   "id": "acme",
+   "jira_webhook": {
+    "secret_set": true,
+    "site": "https://acme-logistics.atlassian.net",
+    "url": "http://localhost:21399/hooks/jira/acme"
+   },
+   "name": "Acme Logistics",
+   "own_slack_bot": false,
+   "slack": false,
+   "slack_dm": true,
+   "teams": true
+  }
+ ],
+ "deliveries": [
+  {
+   "actor": "",
+   "event": "issues.labeled",
+   "id": 4,
+   "job_id": "",
+   "outcome": "started",
+   "owner_id": "",
+   "reason": "started job for Alice (when the label \u201calchemica\u201d is added)",
+   "received_at": 1795450929.240299,
+   "ref": "code-alchemica/web-app#31",
+   "source": "github",
+   "workspace": "alchemica"
+  },
+  {
+   "actor": "",
+   "event": "jira:issue_updated",
+   "id": 3,
+   "job_id": "",
+   "outcome": "skipped",
+   "owner_id": "",
+   "reason": "Carol Santoso hasn't turned on automatic starts",
+   "received_at": 1795450329.240299,
+   "ref": "OPS-12",
+   "source": "jira",
+   "workspace": "acme"
+  },
+  {
+   "actor": "",
+   "event": "issues.edited",
+   "id": 2,
+   "job_id": "",
+   "outcome": "ignored",
+   "owner_id": "",
+   "reason": "issues.edited doesn't start jobs",
+   "received_at": 1795449729.240299,
+   "ref": "code-alchemica/api#7",
+   "source": "github",
+   "workspace": "alchemica"
+  },
+  {
+   "actor": "",
+   "event": "jira:issue_updated",
+   "id": 1,
+   "job_id": "",
+   "outcome": "skipped",
+   "owner_id": "",
+   "reason": "job is already open for WMS-31",
+   "received_at": 1795449129.240299,
+   "ref": "WMS-31",
+   "source": "jira",
+   "workspace": "acme"
+  }
+ ],
+ "foreign_since_start": 0,
+ "github_webhook": {
+  "secret_set": true,
+  "url": "http://localhost:21399/hooks/github"
+ },
+ "group_mode": true,
+ "notifications": [
+  {
+   "attempts": 0,
+   "channel": "slack",
+   "created_at": 1795450629.240299,
+   "event": "job.done",
+   "headline": "Done",
+   "id": 4,
+   "job_id": "",
+   "last_error": null,
+   "ref": "WEB-150",
+   "sent_at": 1795450629.240299,
+   "status": "sent",
+   "target": "alchemica",
+   "workspace": "alchemica"
+  },
+  {
+   "attempts": 0,
+   "channel": "slack_dm",
+   "created_at": 1795449729.240299,
+   "event": "job.awaiting_approval",
+   "headline": "Awaiting approval",
+   "id": 3,
+   "job_id": "",
+   "last_error": null,
+   "ref": "API-87",
+   "sent_at": 1795449729.240299,
+   "status": "sent",
+   "target": "direct message",
+   "workspace": "alchemica"
+  },
+  {
+   "attempts": 2,
+   "channel": "teams",
+   "created_at": 1795448829.240299,
+   "event": "job.failed",
+   "headline": "Failed",
+   "id": 2,
+   "job_id": "",
+   "last_error": "rate limited",
+   "ref": "OPS-7",
+   "sent_at": null,
+   "status": "pending",
+   "target": "acme",
+   "workspace": "acme"
+  },
+  {
+   "attempts": 2,
+   "channel": "slack_dm",
+   "created_at": 1795447929.240299,
+   "event": "job.done",
+   "headline": "Done",
+   "id": 1,
+   "job_id": "",
+   "last_error": "Slack users.lookupByEmail: users_not_found",
+   "ref": "WEB-150",
+   "sent_at": null,
+   "status": "failed",
+   "target": "direct message",
+   "workspace": "alchemica"
+  }
+ ],
+ "rejected_since_start": 0,
+ "slack_dm": true
+}

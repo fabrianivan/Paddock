@@ -1,0 +1,28 @@
+{
+ "auto_available": true,
+ "auto_rules": [
+  {
+   "id": "alchemica",
+   "name": "Code Alchemica",
+   "rule": "when the label \u201calchemica\u201d is added to a ticket assigned to you"
+  }
+ ],
+ "events": {
+  "auto_started": "alchemica started a job for you automatically",
+  "awaiting_approval": "A job of yours is ready for your review",
+  "budget": "Your work was refused because a monthly budget is used up",
+  "done": "A job of yours finished (pull request opened or updated)",
+  "failed": "A job of yours failed or was stopped"
+ },
+ "preferences": {
+  "auto_start": false,
+  "notify": {
+   "auto_started": true,
+   "awaiting_approval": true,
+   "budget": true,
+   "done": true,
+   "failed": true
+  }
+ },
+ "slack_dm": true
+}

@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>alchemica</title>
+    <link rel="stylesheet" href="setup.css" />
+  </head>
+  <body>
+    <main>
+      <img src="icon.svg" alt="" class="logo" />
+      <h1>Connect to your team's alchemica</h1>
+      <p class="muted">Enter the address your team uses for alchemica in the browser. You can change it later from the alchemica menu.</p>
+      <form id="form">
+        <label for="address">Server address</label>
+        <input id="address" name="address" type="text" inputmode="url" autocomplete="url" spellcheck="false" placeholder="alchemica.your-group.com" required autofocus />
+        <p id="error" class="error" role="alert" hidden></p>
+        <button type="submit" id="go">Connect</button>
+      </form>
+      <p class="muted small">Signing in happens in your browser. alchemica asks before anything it builds is pushed.</p>
+    </main>
+    <script src="setup.js"></script>
+  </body>
+</html>
