@@ -8,7 +8,7 @@ HTTPS_PROXY points here. This proxy:
   addresses (company networks, cloud metadata at 169.254.169.254), then connects to the exact
   address it checked, so DNS tricks can't redirect the tunnel.
 
-Run it with `alchemica egress-proxy` on both the job network and the outside network.
+Run it with `paddock egress-proxy` on both the job network and the outside network.
 """
 
 from __future__ import annotations
@@ -84,7 +84,7 @@ class EgressProxy:
     async def _refuse(self, writer: asyncio.StreamWriter, status: int, why: str, target: str) -> None:
         self.denied.append(target)
         log.warning("egress denied %s: %s", target, why)
-        body = f"alchemica egress proxy: {why}\n".encode()
+        body = f"Paddock egress proxy: {why}\n".encode()
         writer.write(f"HTTP/1.1 {status} Blocked\r\nContent-Length: {len(body)}\r\nConnection: close\r\n\r\n".encode() + body)
         await writer.drain()
 

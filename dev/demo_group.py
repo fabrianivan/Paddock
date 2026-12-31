@@ -185,7 +185,7 @@ s = Settings(
                   email_domains=["acme.demo"], admins=["carol@acme.demo"],
                   repos=[RepoRule(repo="acme-logistics/warehouse", projects=["OPS", "WMS"])], **common),
     ],
-    home=ROOT / "home", git_author_name="alchemica demo", git_author_email="demo@example.com",
+    home=ROOT / "home", git_author_name="Paddock demo", git_author_email="demo@example.com",
     agent=AgentConfig(backend="dry-run"),
     group=GroupConfig(
         enabled=True, public_url=BASE, admins=["gina@alchemica.demo"],
@@ -245,7 +245,7 @@ def consent(provider, request: Request, pick: str):
         return RedirectResponse(q["redirect_uri"] + "?" + urlencode({"code": code, "state": q["state"]}), 302)
     base = {k: v for k, v in q.items() if k != "pick"}
     path = "/fake-atlassian/authorize" if provider == "Atlassian" else "/fake-github/login/oauth/authorize"
-    return page(f"{provider} (demo)", f"alchemica wants to use your {provider} account. Continue as:",
+    return page(f"{provider} (demo)", f"Paddock wants to use your {provider} account. Continue as:",
                 [(p, f"{path}?" + urlencode(base | {"pick": p})) for p in PEOPLE if not p.startswith("mallory")])
 
 

@@ -103,11 +103,11 @@ export async function currentSubscription(): Promise<PushSubscription | null> {
 
 /** Ask for permission and subscribe this browser. Throws with a reason people can act on. */
 export async function subscribe(publicKey: string): Promise<PushSubscription> {
-  if (!pushSupported()) throw new Error(isIOS() ? "On iPhone and iPad, add alchemica to your Home Screen first, then turn this on from there." : "This browser can't show notifications.");
+  if (!pushSupported()) throw new Error(isIOS() ? "On iPhone and iPad, add Paddock to your Home Screen first, then turn this on from there." : "This browser can't show notifications.");
   const permission = await Notification.requestPermission();
   if (permission !== "granted") throw new Error("Notifications are blocked for this site. Allow them in your browser's site settings, then try again.");
   const reg = (await navigator.serviceWorker.getRegistration("/")) || (await registerServiceWorker());
-  if (!reg) throw new Error("This browser couldn't start alchemica's service worker.");
+  if (!reg) throw new Error("This browser couldn't start Paddock's service worker.");
   await navigator.serviceWorker.ready;
   const existing = await reg.pushManager.getSubscription();
   if (existing) return existing;

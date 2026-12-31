@@ -1,4 +1,4 @@
-"""Local preview of the alchemica dashboard: three companies, mocked Jira/GitHub, dry-run agent.
+"""Local preview of the Paddock dashboard: three companies, mocked Jira/GitHub, dry-run agent.
 
 The third company's Jira and GitHub are down (every call answers 503), so the dashboard shows how
 a failing site looks, and the recorded contract fixtures hold error messages.
@@ -145,7 +145,7 @@ s = Settings(
                   repos=[RepoRule(repo="acme-logistics/warehouse", projects=["OPS", "WMS"])], **common),
         Workspace(id="globex", name="Globex Retail", org="globex-retail", jira_base_url="https://globex-retail.atlassian.net", **common),
     ],
-    home=ROOT / "home", git_author_name="alchemica demo", git_author_email="demo@example.com",
+    home=ROOT / "home", git_author_name="Paddock demo", git_author_email="demo@example.com",
     agent=AgentConfig(backend="dry-run"),
 )
 lint = CmdTask("lint", cmd="test -f ALCHEMICA_NOTES.md")

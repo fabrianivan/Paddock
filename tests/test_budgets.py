@@ -161,7 +161,7 @@ def test_the_llm_proxy_stops_calls_once_a_monthly_budget_is_used(tmp_path: Path)
         for _ in range(2):
             r = call(c, key)
             assert r.status_code == 403 and r.json()["error"]["type"] == "permission_error"
-            assert r.json()["error"]["message"].startswith("alchemica: acme's monthly budget ($0.01 a month) is used up")  # no [[workspaces]] here: the id
+            assert r.json()["error"]["message"].startswith("Paddock: acme's monthly budget ($0.01 a month) is used up")  # no [[workspaces]] here: the id
         assert c.post("/v1/messages/count_tokens", headers={"x-api-key": key}, json={"model": "m", "messages": []}).status_code == 200
     assert len(upstream.seen) == 2  # the refused calls never reached Anthropic
     assert store.spent(0, user_id="alice") == pytest.approx(COST)

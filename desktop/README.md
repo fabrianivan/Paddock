@@ -1,9 +1,9 @@
-# alchemica desktop app
+# Paddock desktop app
 
-A window onto your team's alchemica server, for Mac and Windows (Tauri 2).
+A window onto your team's Paddock server, for Mac and Windows (Tauri 2).
 
 - **First run:** it asks for the server's address (e.g. `alchemica.your-group.com`). Change it
-  later from the alchemica menu → *Change server…*.
+  later from the Paddock menu → *Change server…*.
 - **Signing in** happens in your default browser (Google and Microsoft don't allow signing in
   inside an app's window). The browser hands a one-time code back to the app through an
   `alchemica://` link, and only this window can use it.
@@ -14,7 +14,7 @@ A window onto your team's alchemica server, for Mac and Windows (Tauri 2).
 
 ```bash
 npm ci
-npm run build            # → src-tauri/target/release/bundle/dmg/alchemica_<version>_<arch>.dmg (Mac)
+npm run build            # → src-tauri/target/release/bundle/dmg/Paddock_<version>_<arch>.dmg (Mac)
 ```
 
 Windows installers (`.msi`, `.exe`) are built by the *Desktop app* GitHub Actions workflow

@@ -169,7 +169,7 @@ audit = sa.Table(
     metadata,
     sa.Column("id", sa.BigInteger().with_variant(sa.Integer, "sqlite"), primary_key=True, autoincrement=True),
     sa.Column("at", sa.Double, nullable=False),
-    sa.Column("actor_id", sa.String(64)),  # None: alchemica itself (a worker, the LLM proxy)
+    sa.Column("actor_id", sa.String(64)),  # None: Paddock itself (a worker, the LLM proxy)
     sa.Column("actor_email", sa.String(320), nullable=False, server_default=""),
     sa.Column("action", sa.String(64), nullable=False),
     sa.Column("workspace", sa.String(64), nullable=False, server_default=""),

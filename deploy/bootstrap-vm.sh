@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Prepares a fresh Ubuntu 24.04 server for alchemica. Run it once, on the server, with sudo:
+# Prepares a fresh Ubuntu 24.04 server for Paddock. Run it once, on the server, with sudo:
 #
 #   sudo bash bootstrap-vm.sh
 #

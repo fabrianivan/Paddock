@@ -1,4 +1,4 @@
-// The first-run screen: where is the team's alchemica? (The only page with access to the app.)
+// The first-run screen: where is the team's Paddock? (The only page with access to the app.)
 const invoke = (cmd, args) => window.__TAURI__.core.invoke(cmd, args);
 const form = document.getElementById("form");
 const input = document.getElementById("address");

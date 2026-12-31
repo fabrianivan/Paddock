@@ -1,4 +1,4 @@
-"""`alchemica setup`: the checks against Jira, GitHub and Anthropic (mocked), what it writes, and
+"""`paddock setup`: the checks against Jira, GitHub and Anthropic (mocked), what it writes, and
 a whole run with typed answers."""
 
 from __future__ import annotations

@@ -1,5 +1,5 @@
-# alchemica configuration. Secrets live in .env, not here.
-# One alchemica can serve several companies: add one [[workspaces]] block per company.
+# Paddock configuration. Secrets live in .env, not here.
+# One Paddock can serve several companies: add one [[workspaces]] block per company.
 
 [general]
 name = "Alchemica Group"          # dashboard title
@@ -112,7 +112,7 @@ mode = "local"                    # "paddock": each job in its own paddock works
 # network = "per-job"                # each job gets its own --internal network that only the two
                                       # proxies join (a network name instead = one shared network;
                                       # jobs could then reach each other: personal use only)
-# llm_proxy_container = "alchemica-llm-proxy"        # the proxy containers alchemica attaches to
+# llm_proxy_container = "alchemica-llm-proxy"        # the proxy containers Paddock attaches to
 # egress_proxy_container = "alchemica-egress-proxy"  # each job's network
 # runtime = "runsc"                   # gVisor, if installed
 # cpus = 2.0
@@ -146,7 +146,7 @@ retention_days = 365               # how long the audit log keeps entries (0 = f
 # url = "postgresql+psycopg://alchemica@db.internal/alchemica"   # shared server (pip install "alchemica[postgres]")
 # blank = SQLite in ~/.alchemica (personal use). ALCHEMICA_DATABASE_URL overrides this.
 
-# ---- group mode: one shared alchemica, everyone signs in with the group's SSO ----------
+# ---- group mode: one shared Paddock, everyone signs in with the group's SSO ----------
 [group]
 enabled = false
 public_url = "https://alchemica.your-group.com"   # register <public_url>/auth/callback as the redirect URI
@@ -159,7 +159,7 @@ issuer = "https://accounts.google.com"             # Microsoft Entra: https://lo
 client_id = ""                                     # client secret: ALCHEMICA_OIDC_CLIENT_SECRET in .env
 label = "Google"                                   # "Sign in with Google"
 
-# Everyone connects their OWN Atlassian and GitHub accounts; alchemica acts with their access.
+# Everyone connects their OWN Atlassian and GitHub accounts; Paddock acts with their access.
 [group.atlassian]                                  # developer.atlassian.com → OAuth 2.0 integration
 client_id = ""                                     # secret: ALCHEMICA_ATLASSIAN_CLIENT_SECRET
                                                    # callback: <public_url>/connect/atlassian/callback

@@ -29,17 +29,17 @@ export async function signOut() {
 
 function InstallHelp({ way, onClose }: { way: "ios" | "safari-mac" | null; onClose: () => void }) {
   return (
-    <Dialog open={way !== null} onClose={onClose} title="Install alchemica">
+    <Dialog open={way !== null} onClose={onClose} title="Install Paddock">
       {way === "ios" ? (
         <ol className="list-decimal space-y-2 pl-5 text-sm">
           <li>Tap the <b>Share</b> button in Safari's toolbar.</li>
           <li>Choose <b>Add to Home Screen</b>, then <b>Add</b>.</li>
-          <li>Open alchemica from your Home Screen. To get notifications, turn them on in its Settings.</li>
+          <li>Open Paddock from your Home Screen. To get notifications, turn them on in its Settings.</li>
         </ol>
       ) : (
         <ol className="list-decimal space-y-2 pl-5 text-sm">
           <li>In Safari's menu bar, choose <b>File → Add to Dock</b>.</li>
-          <li>Open alchemica from the Dock: it runs in its own window.</li>
+          <li>Open Paddock from the Dock: it runs in its own window.</li>
         </ol>
       )}
     </Dialog>
@@ -128,7 +128,7 @@ export function Header({ live, children }: { live?: "open" | "connecting" | "ret
   const { data: config } = useConfig();
   const { data: me } = useMe();
   const { pathname } = useLocation();
-  const title = config?.title || "alchemica";
+  const title = config?.title || "Paddock";
   return (
     <header className="sticky top-0 z-30 border-b border-line bg-surface/90 backdrop-blur supports-[backdrop-filter]:bg-surface/75">
       <div className="mx-auto flex h-14 max-w-[1600px] items-center gap-3 px-4 sm:px-6">
@@ -181,7 +181,7 @@ export function OfflineBanner() {
   return (
     <Banner tone="bad">
       <WifiOff className="size-4 shrink-0" aria-hidden />
-      <span>Can't reach alchemica. Showing what was loaded; retrying…</span>
+      <span>Can't reach Paddock. Showing what was loaded; retrying…</span>
     </Banner>
   );
 }
@@ -224,8 +224,8 @@ export function AccountsBanner() {
     <Banner tone={broken.length ? "warn" : "info"}>
       <span className="min-w-0">
         {broken.length
-          ? `Your ${broken.map(([, a]) => a.label).join(" and ")} connection expired. Reconnect so alchemica can keep working for you.`
-          : "Connect your own accounts so alchemica can see your tickets and build them as you. It only ever acts with your access."}
+          ? `Your ${broken.map(([, a]) => a.label).join(" and ")} connection expired. Reconnect so Paddock can keep working for you.`
+          : "Connect your own accounts so Paddock can see your tickets and build them as you. It only ever acts with your access."}
       </span>
       {todo.map(([key, a]) => (
         <a key={key} href={a.connect_url} className="rounded-md bg-surface px-2.5 py-1 font-medium text-fg shadow-xs ring-1 ring-line hover:bg-surface-2">
@@ -243,7 +243,7 @@ export function UpdateBanner() {
   return (
     <Banner tone="info">
       <RefreshCw className="size-4 shrink-0" aria-hidden />
-      <span>alchemica was updated.</span>
+      <span>Paddock was updated.</span>
       <button type="button" className="font-medium underline underline-offset-2" onClick={() => window.location.reload()}>
         Reload to get the new version
       </button>

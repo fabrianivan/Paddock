@@ -88,4 +88,4 @@ class ProviderAuth(httpx.Auth):
                 yield request
 
     def sync_auth_flow(self, request: httpx.Request):  # type: ignore[override]
-        raise RuntimeError("alchemica clients are async-only")
+        raise RuntimeError("Paddock clients are async-only")

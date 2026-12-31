@@ -1,5 +1,5 @@
-# paddock: builds and tests on Linux and macOS, and checks that it compiles on Windows.
-name: paddock
+# The terminal side (terminal/): builds and tests on Linux and macOS, and checks that it compiles on Windows.
+name: terminal
 
 on:
   push:
@@ -8,7 +8,7 @@ on:
 permissions:
   contents: read
 
-defaults: { run: { working-directory: paddock } }
+defaults: { run: { working-directory: terminal } }
 
 jobs:
   test:

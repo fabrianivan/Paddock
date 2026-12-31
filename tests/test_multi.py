@@ -1,4 +1,4 @@
-"""Several companies, each with its own Jira site and GitHub org, behind one alchemica."""
+"""Several companies, each with its own Jira site and GitHub org, behind one Paddock."""
 
 from __future__ import annotations
 

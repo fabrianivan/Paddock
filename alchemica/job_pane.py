@@ -1,6 +1,6 @@
 """What runs inside a job's paddock pane: the agent, the checks and the steps, one after another.
 
-alchemica (the server) and this process talk through two append-only files in the job's private
+Paddock (the server) and this process talk through two append-only files in the job's private
 folder, so either side can be restarted without the other noticing:
 
 - in.jsonl   server -> pane: {"type": "agent" | "exec", "n": 1, ...} to run something, "stop" to
@@ -21,9 +21,11 @@ import json
 import os
 import re
 import select
+import shutil
 import signal
 import subprocess
 import sys
+import textwrap
 import threading
 from dataclasses import asdict
 from pathlib import Path
@@ -36,8 +38,10 @@ except ImportError:  # Windows: paddock mode isn't offered there
 
 BOLD, DIM, RED, GREEN, YELLOW, CYAN, RESET = ("\x1b[1m", "\x1b[2m", "\x1b[31m", "\x1b[32m", "\x1b[33m", "\x1b[36m", "\x1b[0m")
 POLL = 0.1
+KIND = "job"  # what paddock calls these panes: job:web-12-3f2a
 MAX_STATUS = 80
 IDLE_STATUSES = ("awaiting_approval", "done", "failed", "cancelled")
+CLOSED = "The job's paddock pane was closed while it was running. Retry opens a new one."
 HELP = """\
   /approve        push the branch and open the pull request
   /diff           everything this job changed
@@ -123,6 +127,19 @@ def clean(text: Any) -> str:
     return "".join(c for c in s.replace("\r\n", "\n") if c in "\n\t" or (ord(c) >= 32 and not 127 <= ord(c) < 160))
 
 
+def wrap(text: str, width: int) -> str:
+    """Breaks long lines between words. Continuations line up under a list item's text."""
+    out: list[str] = []
+    for line in text.split("\n"):
+        if len(line) <= width:
+            out.append(line)
+            continue
+        indent = re.match(r"\s*(?:[-*•]\s+|\d+[.)]\s+)?", line)
+        out += textwrap.wrap(line, max(width, 10), subsequent_indent=" " * len(indent.group() if indent else ""),
+                             break_long_words=False, break_on_hyphens=False, drop_whitespace=True) or [""]
+    return "\n".join(out)
+
+
 def one_line(text: Any, limit: int = 200) -> str:
     s = " ".join(clean(text).split())
     return s if len(s) <= limit else s[: limit - 1] + "…"
@@ -131,7 +148,7 @@ def one_line(text: Any, limit: int = 200) -> str:
 def status_sequence(state: str, message: str = "") -> str:
     """paddock's OSC 7501. Terminals that don't know it ignore it."""
     msg = "".join(f"%{ord(c):02X}" if c in ";%" else c for c in one_line(message, MAX_STATUS))
-    return f"\x1b]7501;{state};agent=alchemica" + (f";message={msg}" if msg else "") + "\x07"
+    return f"\x1b]7501;{state};agent={KIND}" + (f";message={msg}" if msg else "") + "\x07"
 
 
 VERBS = {"Read": "read", "Write": "write", "Edit": "edit", "MultiEdit": "edit", "NotebookEdit": "edit", "Grep": "search", "Glob": "find"}
@@ -193,32 +210,48 @@ class JobPane:
         self.interrupt: Any = None  # how to stop what is running now
         self.said = ""  # the last thing typed here, so it isn't shown twice
         self.prompted = False
+        self.blank = False  # whether the last line shown was empty
         self.closing = asyncio.Event()
 
     # ---- terminal ----------------------------------------------------------------------
     def show(self, text: str = "") -> None:
+        if self.blank:  # one empty line between things is enough
+            text = text.lstrip("\n")
+            if not text:
+                return
+        self.blank = text == "" or text.endswith("\n")
+        text = text.rstrip("\n") + ("\n\n" if self.blank and text else "\n")
         if self.prompted:
-            sys.stdout.write("\r\x1b[K")
             self.prompted = False
-        sys.stdout.write(text + "\n")
-        sys.stdout.flush()
+            text = "\r\x1b[K" + text
+        self.write(text)
+
+    @staticmethod
+    def write(text: str) -> None:
+        try:
+            sys.stdout.write(text)
+            sys.stdout.flush()
+        except OSError:  # the pane was closed: the loop is about to end
+            pass
 
     def state(self, state: str, message: str = "") -> None:
-        sys.stdout.write(status_sequence(state, message))
-        sys.stdout.flush()
+        self.write(status_sequence(state, message))
 
     def prompt(self) -> None:
-        sys.stdout.write(f"{BOLD}{self.info['name']} ›{RESET} ")
-        sys.stdout.flush()
+        self.write(f"{BOLD}{one_line(self.info['label'])} ›{RESET} ")
         self.prompted = True
 
     def header(self) -> None:
         i = self.info
+        self.write("\x1b[H\x1b[2J")  # the command that started this is of no interest
         self.show(f"{BOLD}{one_line(i['ref'])}  {one_line(i['title'])}{RESET}")
         self.show(f"{DIM}{one_line(i['repo'])} · {one_line(i['branch'])}" + (f" · {one_line(i['url'])}" if i.get("url") else "") + RESET)
 
     # ---- requests ----------------------------------------------------------------------
     def send(self, obj: dict[str, Any]) -> None:
+        if self.closing.is_set() and obj.get("type") in ("outcome", "exit"):
+            # It ended because its pane was closed, which is not a result.
+            obj = {"n": obj["n"], "type": "error", "message": CLOSED}
         append(self.out_path, obj)
 
     async def run_agent(self, req: dict[str, Any]) -> None:
@@ -238,7 +271,8 @@ class JobPane:
             self.send({"n": n, "type": "event", "event": type_, "data": data})
             text = render_agent(type_, data, tools)
             if text:
-                self.show(text)
+                width = shutil.get_terminal_size().columns
+                self.show(wrap(text, width) if type_ == "agent.text" else text)
             if type_ == "agent.tool" and data.get("name") != "TodoWrite":
                 self.state("working", tool_line(data))
 
@@ -389,7 +423,7 @@ class JobPane:
     # ---- the person ---------------------------------------------------------------------
     def act(self, action: str, text: str = "") -> None:
         if not is_held(self.dir.parent / "server.lock"):
-            self.show(f"{RED}alchemica isn't running, so nothing was sent.{RESET} Start it with `alchemica serve`, then try again.")
+            self.show(f"{RED}Paddock isn't running, so nothing was sent.{RESET} Start it with `paddock serve`, then try again.")
             return
         self.send({"type": "action", "action": action, "text": text})
 
@@ -476,7 +510,8 @@ class JobPane:
                 while not typed.empty():
                     text = typed.get_nowait()
                     if text is None:  # the terminal went away
-                        return 0
+                        self.closing.set()
+                        break
                     if text == "\x03":
                         if self.status in IDLE_STATUSES:
                             self.show(f"\n{DIM}/close closes this workspace.{RESET}")
@@ -511,7 +546,7 @@ class JobPane:
 def main(argv: list[str] | None = None) -> int:
     args = sys.argv[1:] if argv is None else argv
     if len(args) != 1 or not (Path(args[0]) / "job.json").is_file():
-        print("usage: python -P -m alchemica.job_pane <job folder> (alchemica starts this in a paddock pane)", file=sys.stderr)
+        print("usage: python -P -m alchemica.job_pane <job folder> (Paddock starts this in a paddock pane)", file=sys.stderr)
         return 2
     # The agent must not steer paddock: it could type into other panes, or answer for you.
     for key in [k for k in os.environ if k.startswith("PADDOCK")]:

@@ -30,7 +30,7 @@ test("build a ticket, follow it live, approve it", async ({ page }, info) => {
   await fitsTheScreen(page);
 
   // a fresh ad-hoc task through the command bar, so every run starts its own job
-  const bar = page.getByRole("textbox", { name: "Tell alchemica what to do" });
+  const bar = page.getByRole("textbox", { name: "Tell Paddock what to do" });
   await bar.fill(`task api: e2e ${info.project.name} ${Date.now()}`);
   await bar.press("Enter");
   await expect(page).toHaveURL(/\/jobs\/[0-9a-f]+$/);
@@ -107,6 +107,6 @@ test("installable: manifest, service worker, offline page", async ({ page }) => 
   const offline = await page.request.get("/static/app/offline.html");
   expect(offline.ok()).toBeTruthy();
   // this page's build is the server's build: no "reload" banner
-  await expect(page.getByText("alchemica was updated")).toHaveCount(0);
+  await expect(page.getByText("Paddock was updated")).toHaveCount(0);
   expect(errors).toEqual([]);
 });

@@ -15,6 +15,7 @@ mod hub;
 mod pane;
 mod persist;
 mod procinfo;
+mod reflow;
 mod server;
 mod shared;
 

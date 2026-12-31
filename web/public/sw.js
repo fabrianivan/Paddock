@@ -1,4 +1,4 @@
-// alchemica's service worker: makes the app installable, keeps it opening when the network is
+// Paddock's service worker: makes the app installable, keeps it opening when the network is
 // down, and shows push notifications. Served at /sw.js so it covers the whole site.
 //
 // It never caches anything about you: /api, sign-in and account links always go to the network.
@@ -49,10 +49,10 @@ self.addEventListener("push", (event) => {
   try {
     d = event.data ? event.data.json() : {};
   } catch {
-    d = { title: "alchemica", body: event.data ? event.data.text() : "" };
+    d = { title: "Paddock", body: event.data ? event.data.text() : "" };
   }
   event.waitUntil(
-    self.registration.showNotification(d.title || "alchemica", {
+    self.registration.showNotification(d.title || "Paddock", {
       body: d.body || "",
       tag: d.tag || undefined,
       renotify: Boolean(d.tag),
@@ -85,7 +85,7 @@ self.addEventListener("notificationclick", (event) => {
   );
 });
 
-// the browser replaced this device's subscription: tell alchemica the new one
+// the browser replaced this device's subscription: tell Paddock the new one
 self.addEventListener("pushsubscriptionchange", (event) => {
   event.waitUntil(
     self.registration.pushManager

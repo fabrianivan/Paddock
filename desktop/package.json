@@ -2,7 +2,7 @@
   "name": "alchemica-desktop",
   "private": true,
   "version": "0.1.0",
-  "description": "alchemica's desktop app: a window onto your team's alchemica server",
+  "description": "Paddock's desktop app: a window onto your team's Paddock server",
   "scripts": {
     "tauri": "tauri",
     "icons": "tauri icon src-tauri/app-icon.png",

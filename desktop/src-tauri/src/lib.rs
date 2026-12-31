@@ -1,4 +1,4 @@
-//! alchemica's desktop app: one window onto your team's alchemica server.
+//! Paddock's desktop app: one window onto your team's Paddock server.
 //!
 //! - Pages from the server load in the window, with no access to the app's native side (no
 //!   capability lists a remote URL). Links to anywhere else open in your default browser.
@@ -139,10 +139,10 @@ fn menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
     let home = MenuItem::with_id(app, "home", "Dashboard", true, Some("CmdOrCtrl+Shift+H"))?;
     let app_menu = Submenu::with_items(
         app,
-        "alchemica",
+        "Paddock",
         true,
         &[
-            &PredefinedMenuItem::about(app, Some("About alchemica"), None)?,
+            &PredefinedMenuItem::about(app, Some("About Paddock"), None)?,
             &PredefinedMenuItem::separator(app)?,
             &change,
             &PredefinedMenuItem::separator(app)?,
@@ -203,7 +203,7 @@ pub fn run() {
             };
             let nav = handle.clone();
             WebviewWindowBuilder::new(app, WINDOW, start)
-                .title("alchemica")
+                .title("Paddock")
                 .inner_size(1280.0, 840.0)
                 .min_inner_size(380.0, 560.0)
                 .user_agent(&user_agent())
@@ -275,7 +275,7 @@ pub fn run() {
             Ok(())
         })
         .run(tauri::generate_context!())
-        .expect("error while running alchemica");
+        .expect("error while running Paddock");
 }
 
 #[cfg(test)]

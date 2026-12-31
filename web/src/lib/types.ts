@@ -1,4 +1,4 @@
-// What the alchemica API returns. Text in these objects comes from tickets, people and repos:
+// What the Paddock API returns. Text in these objects comes from tickets, people and repos:
 // React renders it as text, never as HTML.
 
 export type Mode = "group" | "personal";

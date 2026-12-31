@@ -1,4 +1,4 @@
-// The one way the app talks to alchemica. Every request is same-origin with the session cookie,
+// The one way the app talks to Paddock. Every request is same-origin with the session cookie,
 // and carries X-Alchemica (the server refuses state changes without it: a simple CSRF guard).
 
 export class ApiError extends Error {
@@ -39,7 +39,7 @@ export async function request<T>(url: string, init: RequestInit = {}): Promise<T
     });
   } catch {
     setOffline(true);
-    throw new ApiError("Can't reach alchemica right now.", 0, true);
+    throw new ApiError("Can't reach Paddock right now.", 0, true);
   }
   setOffline(false);
   const body = await r.json().catch(() => ({}));

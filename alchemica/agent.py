@@ -21,14 +21,14 @@ from .config import AgentConfig
 Emit = Callable[[str, dict[str, Any]], Awaitable[None]]
 
 SYSTEM_APPEND = """\
-You are alchemica, the autonomous coding agent of the {org} engineering organization.
+You are Paddock, the autonomous coding agent of the {org} engineering organization.
 You are working unattended in a dedicated git worktree of `{repo}` on branch `{branch}`
-(based on `{base}`). A human reviews your work in the alchemica dashboard before anything
+(based on `{base}`). A human reviews your work in the Paddock dashboard before anything
 is pushed or a pull request is opened.
 
 Ground rules:
 - Stay inside the current working directory.
-- Never push, open pull requests, change git remotes, publish packages, or deploy. alchemica
+- Never push, open pull requests, change git remotes, publish packages, or deploy. Paddock
   does the push and PR after review; those commands are blocked.
 - Before changing code, read the repo's conventions (CLAUDE.md, AGENTS.md, CONTRIBUTING, README)
   and the code around the change. Match the existing style.
@@ -91,12 +91,12 @@ class ToolPolicy:
             cmd = str(tool_input.get("command", ""))
             for pat in self.blocked:
                 if pat.search(cmd):
-                    return False, f"Command blocked by alchemica policy ({pat.pattern}). alchemica pushes and opens the PR itself after human review."
+                    return False, f"Command blocked by Paddock policy ({pat.pattern}). Paddock pushes and opens the PR itself after human review."
             if tool_input.get("dangerouslyDisableSandbox"):
                 return False, "Running outside the sandbox is not allowed."
             return True, ""
         if tool in WEB_TOOLS and not self.cfg.allow_web:
-            return False, "Web access is disabled for alchemica agents."
+            return False, "Web access is disabled for Paddock agents."
         return True, ""
 
     def _inside(self, path: str) -> bool:
@@ -193,7 +193,7 @@ class ClaudeBackend:
                 "hookSpecificOutput": {
                     "hookEventName": "PreToolUse",
                     "permissionDecision": "allow" if ok else "deny",
-                    "permissionDecisionReason": reason or "allowed by alchemica policy",
+                    "permissionDecisionReason": reason or "allowed by Paddock policy",
                 }
             }
 

@@ -1,4 +1,4 @@
-# TLS in front of alchemica. With a real domain whose DNS points at this host, Caddy gets and
+# TLS in front of Paddock. With a real domain whose DNS points at this host, Caddy gets and
 # renews a Let's Encrypt certificate by itself (ports 80 and 443 must be reachable).
 # With ALCHEMICA_DOMAIN=localhost it uses its own local certificate authority instead (testing).
 #

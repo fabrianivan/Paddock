@@ -1,7 +1,7 @@
 {
   "id": "/",
-  "name": "alchemica",
-  "short_name": "alchemica",
+  "name": "Paddock",
+  "short_name": "Paddock",
   "description": "The coding agent that builds your Jira and GitHub tickets, with your approval.",
   "start_url": "/",
   "scope": "/",

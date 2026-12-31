@@ -1,4 +1,4 @@
-# Rolling out alchemica to the group
+# Rolling out Paddock to the group
 
 Three parts: setting up the server once, bringing each company on board, and running it day
 to day. Tick the boxes as you go.
@@ -20,7 +20,7 @@ The checklist below says what each part needs.
 
 - [ ] A Linux machine with Docker Engine and Compose v2 (`docker compose version`).
 - [ ] **Size:** each running job may use up to 2 CPUs and 4 GB of memory (`[sandbox]` cpus and
-      memory). Plan for `max_concurrent_jobs` × that, plus about 2 GB for alchemica itself.
+      memory). Plan for `max_concurrent_jobs` × that, plus about 2 GB for Paddock itself.
       Leave 50 GB or more of disk for repository mirrors and job checkouts.
 - [ ] **DNS:** an A/AAAA record for the dashboard (e.g. `alchemica.your-group.com`) pointing at
       the server.
@@ -57,7 +57,7 @@ Register `https://<domain>/auth/callback` as the redirect URI.
 
 ### Claude
 - [ ] Create the group's API key in the Anthropic Console, in a workspace used only by
-      alchemica. Set a spend limit there too, as a backstop behind alchemica's own budgets.
+      Paddock. Set a spend limit there too, as a backstop behind Paddock's own budgets.
 - [ ] Put the key in `deploy/.env` as `ANTHROPIC_API_KEY`. Only the `llm-proxy` container
       ever receives it.
 
@@ -68,7 +68,7 @@ cp .env.example .env                       # domain, data folder, the secrets ab
 cp alchemica.example.toml alchemica.toml   # admins, email domains, companies, budgets
 ./setup.sh
 ```
-- [ ] `setup.sh` ends with `alchemica doctor`, and every line shows ✓.
+- [ ] `setup.sh` ends with `paddock doctor`, and every line shows ✓.
 - [ ] **Back up `deploy/.env` now**, to a password manager or secret store, apart from the
       database backups. It holds `ALCHEMICA_ENCRYPTION_KEY`; without it, every stored account
       connection is unreadable and everyone has to reconnect.
@@ -98,13 +98,13 @@ cp alchemica.example.toml alchemica.toml   # admins, email domains, companies, b
 - [ ] **Private package registries:** add them to `[sandbox] extra_egress_allow`.
 - [ ] Apply the changes: `docker compose up -d --force-recreate web worker llm-proxy egress-proxy`
 
-### Let alchemica in
+### Let Paddock in
 - [ ] **Atlassian:** if the company's Atlassian organization restricts third-party apps, an org
-      admin allows alchemica's app.
+      admin allows Paddock's app.
 - [ ] **GitHub:** an owner of the company's GitHub org installs the GitHub App and chooses the
       repositories in scope.
 - [ ] If the org enforces SAML single sign-on, people may need an active SSO session before
-      GitHub accepts alchemica's requests made for them.
+      GitHub accepts Paddock's requests made for them.
 
 ### Pilot, then open it up
 - [ ] One or two people sign in and connect both accounts. The dashboard shows their tickets
@@ -145,7 +145,7 @@ instead.
 - [ ] In the channel: **⋯ → Workflows → "Send webhook alerts to a channel"**. Save, then copy the
       webhook URL into `TEAMS_WEBHOOK_URL_<ID>`. Copy the URL the trigger shows *now*: URLs on
       `logic.azure.com` stopped working in most environments in November 2025.
-- [ ] Leave the trigger's **Who can trigger the flow** at **Anyone**. alchemica can't sign in to
+- [ ] Leave the trigger's **Who can trigger the flow** at **Anyone**. Paddock can't sign in to
       Microsoft; the secret in the URL is what protects it.
 - [ ] Add a co-owner to the workflow. It belongs to the person who made it, and it stops working
       if that person leaves.
@@ -184,7 +184,7 @@ label = "alchemica" # or on = "assigned", or on = "status" with statuses = ["Sel
     **Issues**.
 
   Each org that already installed the app must approve the new permission. GitHub doesn't
-  retry failed deliveries; redeliver them from the app's *Advanced* tab if alchemica was down.
+  retry failed deliveries; redeliver them from the app's *Advanced* tab if Paddock was down.
   There's no test button for an app's webhook: to check it, add the label to a test issue and
   look at Admin → Integrations.
 - [ ] **Jira (per company):** a Jira admin creates a webhook (**Settings → System → WebHooks**):
@@ -194,9 +194,9 @@ label = "alchemica" # or on = "assigned", or on = "status" with statuses = ["Sel
   - **Events:** Issue created and Issue updated.
   - **JQL:** limit it to the company's projects, for example `project in (WEB, API)`.
 
-  Jira retries a delivery that failed because alchemica was down for a while, but not one that
+  Jira retries a delivery that failed because Paddock was down for a while, but not one that
   was refused (a wrong secret, say), and it can't resend one later. If a start was missed, make
-  the change again: remove the label and add it, or reassign the ticket. alchemica handles each
+  the change again: remove the label and add it, or reassign the ticket. Paddock handles each
   delivery once.
 - [ ] **Changing a webhook secret without missing deliveries:** put both secrets in the
       variable, new one first (`<new>,<old>`), and run
@@ -228,7 +228,7 @@ label = "alchemica" # or on = "assigned", or on = "status" with statuses = ["Sel
 
 | Task | How |
 |---|---|
-| Status | `docker compose ps` · `docker compose exec worker alchemica doctor --role worker` |
+| Status | `docker compose ps` · `docker compose exec worker paddock doctor --role worker` |
 | Logs | `docker compose logs -f web worker` (Caddy: `docker compose logs caddy`) |
 | A backup now | `docker compose run --rm backup once` |
 | Restore | `./restore.sh $ALCHEMICA_DATA/backups/alchemica-<stamp>.dump` (try it once, on a test machine) |

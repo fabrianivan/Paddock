@@ -2,7 +2,7 @@
 
 Like a zrb task chain, each stage only runs if the previous one succeeded, and your own
 zrb-style steps (see tasks.py) plug in at hooks between stages. Every step is recorded as an
-event so the dashboard (or `alchemica logs -f`) can follow along.
+event so the dashboard (or `paddock logs -f`) can follow along.
 
 Every job belongs to one workspace (company): its Jira site, GitHub org and credentials.
 """
@@ -943,7 +943,7 @@ class JobManager:
         title = pr_title(job)
         owner = self.store.get_user(job["owner_id"]) if job.get("owner_id") else None
         author = (owner["name"] or owner["email"], owner["email"]) if owner and owner.get("email") else None
-        await self.git.commit_all(wt, f"{title}\n\nRemaining changes from the alchemica agent.", log=glog, author=author)
+        await self.git.commit_all(wt, f"{title}\n\nRemaining changes from the Paddock agent.", log=glog, author=author)
         await self.git.push(ws, wt, job["branch"], log=glog, token=await self._owner_conn(job).github_token(ws))
         pr_url = job.get("pr_url")
         if gh:
@@ -957,7 +957,7 @@ class JobManager:
             await self.emit(jid, "pr", {"url": pr_url, "number": pr.get("number"), "draft": pr.get("draft")})
         if job["source"] == "jira" and jira and pr_url and not job.get("pr_url"):
             if ws.jira_comment_on_pr:
-                await jira.add_comment(job["ref"], f"alchemica opened a pull request for this ticket: {pr_url}\n\n{(job.get('summary') or '')[:1500]}")
+                await jira.add_comment(job["ref"], f"Paddock opened a pull request for this ticket: {pr_url}\n\n{(job.get('summary') or '')[:1500]}")
             if ws.jira_transition_on_pr:
                 await jira.transition(job["ref"], ws.jira_transition_on_pr)
         await self._stage(jid, "publish", "done", pr_url or "pushed")
@@ -1049,7 +1049,7 @@ def pr_body(job: dict[str, Any], s: Settings) -> str:
         icon = {"done": "✅", "warn": "⚠️", "fail": "❌", "skip": "⏭️"}
         lines.append("Steps: " + " · ".join(f"{name} {icon.get(v['status'], v['status'])}" for name, v in steps.items()))
     lines.append(
-        f"\n---\n🤖 Built by alchemica with Claude ({s.agent.model}) · {job.get('turns', 0)} turns · ${job.get('cost_usd', 0):.2f} · job `{job['id']}`"
+        f"\n---\n🤖 Built by Paddock with Claude ({s.agent.model}) · {job.get('turns', 0)} turns · ${job.get('cost_usd', 0):.2f} · job `{job['id']}`"
     )
     return "\n".join(lines)
 

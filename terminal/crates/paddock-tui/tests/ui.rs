@@ -178,6 +178,21 @@ fn a_person_can_split_run_copy_detach_and_come_back() {
     ui.shows("p2 sleep 300 ● working");
     ui.shows("     ● sleep 300");
 
+    // Splitting wraps a long line instead of cutting it, and closing the
+    // split puts it back on one row.
+    ui.keys(&format!("{PREFIX}h"));
+    let long = "the start of a line that needs more room than half a window has to its end";
+    ui.keys(&format!("echo {}\r", long.replace("room", "ro''om")));
+    ui.shows("window has to");
+    ui.until("the end of the line on the next row", |s| {
+        s.lines().any(|l| l.contains("the start of a line") && !l.contains("to its end")) && s.contains("its end")
+    });
+    ui.keys(&format!("{PREFIX}z"));
+    ui.shows(long);
+    ui.keys(&format!("{PREFIX}z"));
+    ui.until("the split again", |s| s.contains("● sleep 300") && !s.contains(long));
+    ui.keys(&format!("{PREFIX}l"));
+
     // A double click in the other pane copies the word and focuses the pane.
     let screen = ui.screen();
     let (row, line) = screen.lines().enumerate().find(|(_, l)| l.contains("one two three")).unwrap();

@@ -71,6 +71,8 @@ pub struct Pane {
     pub id: String,
     pub meta: Mutex<PaneMeta>,
     pub term: Mutex<Term>,
+    /// How many rows the emulator keeps above the screen.
+    scrollback: usize,
     writer: Mutex<Option<Box<dyn Write + Send>>>,
     master: Mutex<Option<Box<dyn MasterPty + Send>>>,
     child: Mutex<Option<Box<dyn Child + Send + Sync>>>,
@@ -188,6 +190,7 @@ pub fn spawn(shared: &Arc<Shared>, spec: SpawnSpec) -> Result<Arc<Pane>, RpcErro
             parser: vt100::Parser::new_with_callbacks(rows, cols, scrollback, OscSink::default()),
             seq: 0,
         }),
+        scrollback,
         writer: Mutex::new(Some(writer)),
         master: Mutex::new(Some(pair.master)),
         child: Mutex::new(Some(child)),
@@ -304,10 +307,18 @@ impl Pane {
             meta.rows = rows;
             meta.cols = cols;
         }
+        {
+            // The emulator first: whatever the program writes because of the
+            // new size then finds it in place.
+            let mut term = self.term.lock().unwrap();
+            let scrollback = self.scrollback;
+            crate::reflow::resize(&mut term.parser, rows, cols, |rows, cols| {
+                vt100::Parser::new_with_callbacks(rows, cols, scrollback, OscSink::default())
+            });
+        }
         if let Some(master) = self.master.lock().unwrap().as_ref() {
             master.resize(PtySize { rows, cols, pixel_width: 0, pixel_height: 0 }).map_err(internal)?;
         }
-        self.term.lock().unwrap().parser.screen_mut().set_size(rows, cols);
         // Programs repaint after a resize. Count it like a keystroke so the
         // repaint is not mistaken for the agent doing work.
         self.last_input.store(shared.uptime_ms().max(1), Ordering::Relaxed);

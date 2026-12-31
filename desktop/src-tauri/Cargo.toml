@@ -1,7 +1,7 @@
 [package]
 name = "alchemica-desktop"
 version = "0.1.0"
-description = "alchemica's desktop app"
+description = "Paddock's desktop app"
 edition = "2021"
 rust-version = "1.90"
 publish = false

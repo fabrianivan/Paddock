@@ -1,4 +1,4 @@
-"""The alchemica web dashboard and HTTP API: one view over every company's Jira and GitHub.
+"""The Paddock web dashboard and HTTP API: one view over every company's Jira and GitHub.
 
 Every API request runs as a Principal. In personal mode that is always the built-in local
 user. In group mode it comes from the SSO session cookie (see /auth/*).
@@ -51,8 +51,8 @@ log = logging.getLogger("alchemica.server")
 
 STATIC = Path(__file__).parent / "static"
 APP_DIR = STATIC / "app"  # the web app, built from web/ by `npm --prefix web run build`
-NOT_BUILT = ("<!doctype html><meta charset=utf-8><title>alchemica</title><p style='font-family:sans-serif'>"
-             "alchemica's web app isn't built yet. Run <code>npm --prefix web ci &amp;&amp; npm --prefix web run build</code>, "
+NOT_BUILT = ("<!doctype html><meta charset=utf-8><title>Paddock</title><p style='font-family:sans-serif'>"
+             "Paddock's web app isn't built yet. Run <code>npm --prefix web ci &amp;&amp; npm --prefix web run build</code>, "
              "then reload.</p>")
 LOOPBACK_NAMES = {"localhost", "127.0.0.1", "::1", "[::1]"}
 WORK_TTL = 60.0  # seconds to cache each person's lists per company; ?refresh=1 bypasses
@@ -154,7 +154,7 @@ def create_app(
     gh_transport: Any = None,
     embedded_worker: bool = False,
 ) -> FastAPI:
-    """In group mode the web server only takes requests; `alchemica worker` processes run the
+    """In group mode the web server only takes requests; `paddock worker` processes run the
     jobs. `embedded_worker=True` (`serve --with-worker`) runs one in-process for small setups."""
     s = settings or load_settings()
     group = s.group.enabled
@@ -194,7 +194,7 @@ def create_app(
         if oidc:
             await oidc.aclose()
 
-    app = FastAPI(title="alchemica", version=__version__, lifespan=lifespan, docs_url="/api/docs", redoc_url=None)
+    app = FastAPI(title="Paddock", version=__version__, lifespan=lifespan, docs_url="/api/docs", redoc_url=None)
     app.add_middleware(SecurityHeaders)
     app.state.settings, app.state.manager, app.state.store = s, mgr, store
     starter = AutoStarter(s, store, mgr)
@@ -320,7 +320,7 @@ def create_app(
             return fail(str(e))
         if not s.group.allows(who.email):
             store.audit(None, "auth.refused", detail={"reason": "email domain not allowed"}, ip=ip_of(request), actor_email=who.email)
-            return fail(f"{who.email} can't use this alchemica. Sign in with your company account.", 403)
+            return fail(f"{who.email} can't use this Paddock. Sign in with your company account.", 403)
         try:
             user = store.upsert_oidc_user(who.issuer, who.subject, who.email, who.name, who.email in s.group.admins)
         except ValueError as e:
@@ -380,7 +380,7 @@ def create_app(
         if not group:
             raise HTTPException(404, "The desktop app's sign-in is for group mode")
         if len(c) != 64 or any(ch not in "0123456789abcdef" for ch in c):
-            raise HTTPException(400, "Not a sign-in request from the alchemica app")
+            raise HTTPException(400, "Not a sign-in request from the Paddock app")
         user = signed_in(request)
         if user is None:
             return RedirectResponse(f"/auth/login?next={quote(f'/auth/desktop/browser?c={c}', safe='')}", 302)
@@ -571,7 +571,7 @@ def create_app(
                 resp.set_cookie("alchemica_token", token, httponly=True, samesite="strict")
                 return resp
             if not personal_ok(request):
-                return HTMLResponse("<p style='font-family:sans-serif'>alchemica: open the link printed by <code>alchemica serve</code> (it carries the access token).</p>", 401)
+                return HTMLResponse("<p style='font-family:sans-serif'>Paddock: open the link printed by <code>paddock serve</code> (it carries the access token).</p>", 401)
         return app_page()
 
     async def inner_page(request: Request, path: str, admins_only: bool = False):
@@ -787,7 +787,7 @@ def create_app(
         if s.notifications.vapid() is None:
             raise HTTPException(409, "Push notifications aren't set up on this server (ALCHEMICA_VAPID_PRIVATE_KEY)")
         if not host_allowed(body.endpoint) or len(body.endpoint) > 1000:
-            raise HTTPException(400, "That isn't a push service alchemica can send to")
+            raise HTTPException(400, "That isn't a push service Paddock can send to")
         try:
             if len(unb64u(body.keys.p256dh)) != 65 or len(unb64u(body.keys.auth)) < 16:
                 raise ValueError
@@ -812,7 +812,7 @@ def create_app(
             raise HTTPException(400, "Turn on notifications on this device first")
         base = s.group.public_url or f"http://{s.server_host}:{s.server_port}"
         msg = {"headline": "Test notification", "ref": "", "title": "", "company": "",
-               "text": "Notifications from alchemica arrive like this.", "links": [("Open alchemica", f"{base.rstrip('/')}/settings#automation")]}
+               "text": "Notifications from alchemica arrive like this.", "links": [("Open Paddock", f"{base.rstrip('/')}/settings#automation")]}
         nid = store.enqueue_notification("test", "webpush", p.user_id, msg, user_id=p.user_id)
         return {"queued": nid}
 

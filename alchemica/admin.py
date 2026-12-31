@@ -62,7 +62,7 @@ def build_admin_router(s: Settings, store: Store, budgets: Budgets, Me: Any,  # 
 
     def person(users: dict[str, dict[str, Any]], uid: str | None) -> dict[str, Any]:
         u = users.get(uid or "") or {}
-        return {"id": uid, "name": u.get("name") or u.get("email") or uid or "alchemica", "email": u.get("email")}
+        return {"id": uid, "name": u.get("name") or u.get("email") or uid or "Paddock", "email": u.get("email")}
 
     # ---- spend + budgets -------------------------------------------------------------
     @router.get("/summary")
@@ -206,7 +206,7 @@ def build_admin_router(s: Settings, store: Store, budgets: Budgets, Me: Any,  # 
         rows = store.audit_log(workspaces=wanted, actor_id=actor or None, action=action or None, before_id=before, limit=limit)
         users = people_index()
         for r in rows:
-            r["actor"] = person(users, r["actor_id"]) if r["actor_id"] else {"id": None, "name": r["actor_email"] or "alchemica", "email": r["actor_email"] or None}
+            r["actor"] = person(users, r["actor_id"]) if r["actor_id"] else {"id": None, "name": r["actor_email"] or "Paddock", "email": r["actor_email"] or None}
         return {"entries": rows, "next_before": rows[-1]["id"] if len(rows) == limit else None,
                 "retention_days": s.audit_retention_days}
 

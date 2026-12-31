@@ -1,4 +1,4 @@
-// One line to tell alchemica what to do: "build WEB-12", "task api: add /health", "approve 3f2a".
+// One line to tell Paddock what to do: "build WEB-12", "task api: add /health", "approve 3f2a".
 import { CornerDownLeft, Sparkles } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useUpsertJob } from "@/data";
@@ -54,8 +54,8 @@ export function CommandBar({ onJob }: { onJob: (job: Job) => void }) {
         value={text}
         onChange={(e) => setText(e.target.value)}
         disabled={busy}
-        aria-label="Tell alchemica what to do"
-        placeholder="Tell alchemica what to do: build WEB-12 · task api: add a /health endpoint · help"
+        aria-label="Tell Paddock what to do"
+        placeholder="Tell Paddock what to do: build WEB-12 · task api: add a /health endpoint · help"
         className="h-11 w-full rounded-xl border border-line bg-surface pr-16 pl-9 text-sm shadow-xs placeholder:text-muted/80 focus:border-accent focus:ring-2 focus:ring-accent/25 focus:outline-none"
       />
       <span className="pointer-events-none absolute top-1/2 right-3 flex -translate-y-1/2 items-center gap-1">

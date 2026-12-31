@@ -1,4 +1,4 @@
-"""zrb-style custom steps that plug into the alchemica pipeline.
+"""zrb-style custom steps that plug into the Paddock pipeline.
 
 Define them in `alchemica.toml`:
 
@@ -26,7 +26,7 @@ Hooks (where in the job a task runs):
     after_checks     after tests pass (the usual place for lint, audits, docs)
     before_publish   after you approve, before the push
     after_publish    after the PR exists (notify, deploy a preview, …)
-    manual           only when you run it from the dashboard or `alchemica step`
+    manual           only when you run it from the dashboard or `paddock step`
 
 Commands run in the job's worktree with job details in the environment
 (ALCHEMICA_KEY, ALCHEMICA_TITLE, ALCHEMICA_REPO, ALCHEMICA_BRANCH, ALCHEMICA_BASE,
@@ -193,7 +193,7 @@ def load_tasks(toml_entries: Iterable[dict[str, Any]], init_file: Path | None) -
     """Build the registry from `[[tasks]]` plus an optional trusted `alchemica_init.py`.
 
     The init file is only read from next to your config (never from a target repo the agent
-    can edit), because it runs inside the alchemica process.
+    can edit), because it runs inside the Paddock process.
     """
     pipeline.clear()
     pipeline.add(*from_toml(toml_entries))

@@ -1,7 +1,7 @@
-"""The command language shared by the dashboard's command bar and `alchemica do "..."`.
+"""The command language shared by the dashboard's command bar and `paddock do "..."`.
 
 Refs can be prefixed with a workspace (company) id: `acme:WEB-12`, `acme:api#42`, `task acme:api: …`.
-Without a prefix, alchemica works out the company (Jira project keys, GitHub org, repo rules).
+Without a prefix, Paddock works out the company (Jira project keys, GitHub org, repo rules).
 """
 
 from __future__ import annotations

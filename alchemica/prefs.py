@@ -1,4 +1,4 @@
-"""What each person chooses: which events they hear about in Slack, and whether alchemica may
+"""What each person chooses: which events they hear about in Slack, and whether Paddock may
 start jobs for them automatically when a ticket matches their company's rule.
 
 Stored on the user row (`users.preferences`). Unknown keys are dropped and missing ones take the
@@ -14,7 +14,7 @@ NOTIFY_EVENTS: dict[str, str] = {
     "awaiting_approval": "A job of yours is ready for your review",
     "done": "A job of yours finished (pull request opened or updated)",
     "failed": "A job of yours failed or was stopped",
-    "auto_started": "alchemica started a job for you automatically",
+    "auto_started": "Paddock started a job for you automatically",
     "budget": "Your work was refused because a monthly budget is used up",
 }
 

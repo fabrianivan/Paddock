@@ -1,4 +1,4 @@
-"""Record a running alchemica demo's API responses as contract fixtures for the Go port.
+"""Record a running Paddock demo's API responses as contract fixtures for the Go port.
 
 The fixtures in internal/contract/testdata/python were made with the Python demos running:
 

@@ -21,7 +21,7 @@ class Cipher:
         try:
             self._fernet = MultiFernet([Fernet(k.strip().encode()) for k in keys if k.strip()])
         except (ValueError, TypeError) as e:
-            raise CipherError(f"ALCHEMICA_ENCRYPTION_KEY isn't a valid key ({e}). Generate one with `alchemica keygen`.") from e
+            raise CipherError(f"ALCHEMICA_ENCRYPTION_KEY isn't a valid key ({e}). Generate one with `paddock keygen`.") from e
 
     def encrypt(self, plaintext: str) -> str:
         return self._fernet.encrypt(plaintext.encode()).decode()

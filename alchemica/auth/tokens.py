@@ -80,7 +80,7 @@ class TokenService:
         if acct is None:
             raise CredentialError("This account was disconnected.")
         if acct["status"] != "ok":
-            raise CredentialError(f"Your {acct['provider'].title()} connection expired. Reconnect it in alchemica.")
+            raise CredentialError(f"Your {acct['provider'].title()} connection expired. Reconnect it in Paddock.")
         return acct
 
     @staticmethod
@@ -91,12 +91,12 @@ class TokenService:
         connector = self.connectors.get(acct["provider"])
         if connector is None or not acct["refresh_token"]:
             self.store.update_account(acct["id"], status="reconnect")
-            raise CredentialError(f"Your {acct['provider'].title()} connection expired. Reconnect it in alchemica.")
+            raise CredentialError(f"Your {acct['provider'].title()} connection expired. Reconnect it in Paddock.")
         try:
             tokens = await connector.refresh(self.cipher.decrypt(acct["refresh_token"]))
         except RefreshRejected as e:
             self.store.update_account(acct["id"], status="reconnect")
-            raise CredentialError(f"Your {acct['provider'].title()} connection expired. Reconnect it in alchemica.") from e
+            raise CredentialError(f"Your {acct['provider'].title()} connection expired. Reconnect it in Paddock.") from e
         self.refreshes += 1
         fields: dict[str, Any] = {
             "access_token": self.cipher.encrypt(tokens.access_token),

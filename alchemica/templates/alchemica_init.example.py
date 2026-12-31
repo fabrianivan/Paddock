@@ -1,6 +1,6 @@
-"""Custom steps for alchemica, written the zrb way.
+"""Custom steps for Paddock, written the zrb way.
 
-alchemica loads this file from next to your alchemica.toml (never from a target repo), so
+Paddock loads this file from next to your alchemica.toml (never from a target repo), so
 it can hold logic too complex for TOML. Commands run in the job's worktree and get job
 details as environment variables: $ALCHEMICA_KEY, $ALCHEMICA_TITLE, $ALCHEMICA_REPO,
 $ALCHEMICA_BRANCH, $ALCHEMICA_BASE, $ALCHEMICA_WORKSPACE, $ALCHEMICA_COMPANY,
@@ -27,7 +27,7 @@ changelog = LLMTask(
 )
 vet >> changelog  # changelog only runs if go vet passed
 
-# On demand from the dashboard (▶ preview) or `alchemica step <job> preview`.
+# On demand from the dashboard (▶ preview) or `paddock step <job> preview`.
 preview = CmdTask("preview", cmd="./scripts/deploy-preview.sh \"$ALCHEMICA_BRANCH\"", hook="manual")
 
 pipeline.add(secrets, vet, changelog, preview)

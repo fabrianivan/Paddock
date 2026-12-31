@@ -140,6 +140,6 @@ def test_agent_failures_say_why() -> None:
     assert "(Invalid API key · Fix external API key)" in msg and "group admin" in msg and "ANTHROPIC_API_KEY" in msg
     assert "group admin" not in agent_failure(out("success", "Invalid API key"), metered=False)  # personal mode: your own key
     assert agent_failure(out("error_max_turns"), metered=False) == "The agent stopped before finishing: it used all its turns."
-    budget = agent_failure(out("error_during_execution", "API Error: 403 alchemica: this job reached its spending limit ($3.00)."), metered=True)
+    budget = agent_failure(out("error_during_execution", "API Error: 403 Paddock: this job reached its spending limit ($3.00)."), metered=True)
     assert "spending limit ($3.00)" in budget and "group admin" not in budget
     assert len(agent_failure(out("success", "x" * 5000), metered=True)) < 400

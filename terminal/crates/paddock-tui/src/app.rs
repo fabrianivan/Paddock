@@ -384,8 +384,9 @@ impl App {
                 }
             }
             Event::PaneResized { pane, rows, cols } => {
-                if let Some(view) = self.views.get_mut(&pane) {
-                    view.resize(rows, cols);
+                // The daemon laid the text out again: take its version.
+                if self.views.get(&pane).is_some_and(|v| v.parser.screen().size() != (rows, cols)) {
+                    self.views.remove(&pane);
                     self.dirty = true;
                 }
             }

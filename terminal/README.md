@@ -1,8 +1,8 @@
-# paddock
+# Paddock's terminal side
 
-A persistent, local-first runtime and terminal workspace manager for AI coding agents, modelled on [Herdr](https://herdr.dev).
+The part of [Paddock](../README.md) that owns the agents' terminals: a persistent, local-first runtime and terminal workspace manager for AI coding agents, modelled on [Herdr](https://herdr.dev). It works by itself, without the jobs side.
 
-![paddock with a sidebar of projects and agents on the left, an agent at work in one pane, and test results and a git log in two others](docs/screenshot.png)
+![paddock with a sidebar of projects and agents on the left, an agent at work in one pane, and test results and a git log in two others](../docs/terminal.png)
 
 <sub>The real UI on demo projects, drawn from the terminal's contents. The two agents are stand-in scripts, so their text is made up. The tests and the git log are real.</sub>
 
@@ -19,12 +19,10 @@ Everything is written in Rust. The UI uses Ratatui.
 ## Install
 
 ```sh
-git clone https://github.com/fabrianivan/Paddock
-cd Paddock
-./install.sh                   # builds, then installs into ~/.cargo/bin
+./install.sh                   # here: builds, then installs into ~/.cargo/bin
 ```
 
-That installs three programs: `paddock` (the UI), `agent-ctl` (the command line) and `core-server` (the daemon, started by the other two). `./install.sh <directory>` puts them somewhere else. Run it again to update; paddock tells you when a daemon from before the update is still running.
+That installs three programs: `paddock` (the UI), `agent-ctl` (the command line) and `core-server` (the daemon, started by the other two). `./install.sh <directory>` puts them somewhere else. Run it again to update; paddock tells you when a daemon from before the update is still running. The `install.sh` one folder up installs the jobs side as well.
 
 You need:
 
@@ -36,7 +34,7 @@ To build without installing:
 
 ```sh
 cargo build --release          # the three binaries land in target/release/
-cargo test --workspace         # 90 tests; the end-to-end ones start real daemons and terminals
+cargo test --workspace         # 97 tests; the end-to-end ones start real daemons and terminals
 ```
 
 Keep the three binaries in one directory: `agent-ctl` and `paddock` start `core-server` from the directory they are in when no daemon is running.
@@ -202,14 +200,14 @@ JavaScript mods run on Node.js, which must be on `PATH`; paddock itself embeds n
 
 Run and seen working on Linux (x86-64):
 
-- The build and all 90 tests, including 26 end-to-end tests against a real daemon with real terminals: processes surviving a client disconnect and a reattach, workspaces coming back after the daemon restarts, the status protocol, screen rules, process detection, prompt and wait, worktrees, layouts, hooks, JavaScript mods, config reloads.
+- The build and all 97 tests, including 26 end-to-end tests against a real daemon with real terminals: processes surviving a client disconnect and a reattach, workspaces coming back after the daemon restarts, the status protocol, screen rules, process detection, prompt and wait, worktrees, layouts, hooks, JavaScript mods, config reloads.
 - The same end-to-end tests with the daemon forced onto the `ps`-based process inspection that macOS uses (`PADDOCK_PROCINFO=ps`).
 - `agent-ctl` against the daemon, including the orchestration flow above run from inside a pane.
-- The UI, by two tests that type and click in it through a real terminal, and by hand (under tmux): sidebar badges, splits, tabs, detach and reattach, scrollback, prompts, a new worktree, live config edits, mouse clicks and wheel, full-screen programs (vim, top, less), colours and wide characters, a 300,000-line flood of output, and resizing down to 30 columns.
+- The UI, by two tests that type and click in it through a real terminal, and by hand (under tmux): sidebar badges, splits, tabs, detach and reattach, scrollback, prompts, a new worktree, live config edits, mouse clicks and wheel, full-screen programs (vim, top, less), colours and wide characters, a 300,000-line flood of output, and resizing down to 30 columns. A resize wraps the text again, scrollback included, instead of cutting it.
 - The real Claude Code (2.1.358) in a pane, talking to a stand-in for its server: with the hooks installed its state went from working to blocked with the command it asked about, to working on approval, to done. Its working line and permission question also match the built-in screen rules.
 - Copying with the mouse (drag, double and triple click, scrolled back) and the notification sequences, in the UI under tmux.
 
-Run by GitHub at every push ([ci.yml](.github/workflows/ci.yml)): the build and the tests on Linux and on macOS (Apple silicon), and a compile check on Windows.
+Run by GitHub at every push ([terminal.yml](../.github/workflows/terminal.yml)): the build and the tests on Linux and on macOS (Apple silicon), and a compile check on Windows.
 
 Written but not run:
 

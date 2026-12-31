@@ -1,6 +1,6 @@
 """Configuration: `alchemica.toml` for structure, environment / `.env` for secrets.
 
-One alchemica can serve several companies. Each company is a *workspace*: its own Jira site
+One Paddock can serve several companies. Each company is a *workspace*: its own Jira site
 and credentials, its own GitHub org (and token, if needed), and its own repo mapping. Top-level
 `[jira]` / `[github]` tables hold defaults every workspace inherits.
 
@@ -23,7 +23,7 @@ DEFAULT_JQL = "assignee = currentUser() AND statusCategory != Done ORDER BY prio
 PALETTE = ["#6d4aff", "#0f9d8a", "#e0702e", "#2f7de1", "#c2417a", "#7a8b1f", "#8a5a2b", "#d14b4b"]
 
 DEFAULT_BLOCKED_COMMANDS = [
-    r"\bgit\s+push\b",  # alchemica pushes after you approve; the agent never does
+    r"\bgit\s+push\b",  # Paddock pushes after you approve; the agent never does
     r"\bgh\s+(pr|release|repo|api)\b",
     r"\bsudo\b",
     r"\brm\s+-[a-zA-Z]*r[a-zA-Z]*f?\s+(/|~|\$HOME)(\s|$)",
@@ -287,7 +287,7 @@ class NotifyConfig:
 
     slack_bot_token: str = ""  # SLACK_BOT_TOKEN: a Slack app's bot token, to message people directly
     # Web Push (notifications on people's phones and desktops): ALCHEMICA_VAPID_PRIVATE_KEY, from
-    # `alchemica keygen`. Unset: no push notifications.
+    # `paddock keygen`. Unset: no push notifications.
     vapid_private_key: str = ""
     vapid_subject: str = ""  # who the push services may contact: the public URL, or ALCHEMICA_VAPID_SUBJECT
     allowed_hosts: list[str] = field(default_factory=lambda: list(DEFAULT_NOTIFY_HOSTS))
@@ -369,7 +369,7 @@ class GroupConfig:
         if self.github.client_id and not self.github.client_secret:
             out.append("ALCHEMICA_GITHUB_APP_CLIENT_SECRET")
         if not self.encryption_keys:
-            out.append("ALCHEMICA_ENCRYPTION_KEY (encrypts people's tokens; generate one with `alchemica keygen`)")
+            out.append("ALCHEMICA_ENCRYPTION_KEY (encrypts people's tokens; generate one with `paddock keygen`)")
         return out
 
 
@@ -431,7 +431,7 @@ class AgentConfig:
 @dataclass
 class Settings:
     workspaces: list[Workspace] = field(default_factory=list)
-    title: str = "alchemica"  # dashboard title, e.g. your group's name
+    title: str = "Paddock"  # dashboard title, e.g. your group's name
     home: Path = field(default_factory=lambda: Path.home() / ".alchemica")
     database_url: str = ""  # e.g. postgresql+psycopg://alchemica@db/alchemica; blank = SQLite in `home`
     branch_prefix: str = "alchemica/"
@@ -512,7 +512,7 @@ class Settings:
 # ---- loading -------------------------------------------------------------------------------
 
 
-DOTENV_KEYS: set[str] = set()  # set from .env, so kept out of anything that isn't alchemica itself
+DOTENV_KEYS: set[str] = set()  # set from .env, so kept out of anything that isn't Paddock itself
 
 
 def load_dotenv(path: Path) -> None:

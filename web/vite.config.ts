@@ -5,7 +5,7 @@ import react from "@vitejs/plugin-react";
 import { defineConfig, type Plugin } from "vite";
 
 const here = (p: string) => fileURLToPath(new URL(p, import.meta.url));
-// `npm run dev` talks to a running alchemica (the demo by default: .claude/launch.json)
+// `npm run dev` talks to a running Paddock (the demo by default: .claude/launch.json)
 const backend = process.env.ALCHEMICA_DEV_BACKEND ?? "http://127.0.0.1:21399";
 
 // One id per build: the server reports it (build.json), and an open app compares it with its own
@@ -22,7 +22,7 @@ const buildInfo = (): Plugin => ({
 export default defineConfig(({ command }) => ({
   plugins: [react(), tailwind(), buildInfo()],
   define: { __BUILD_ID__: JSON.stringify(command === "build" ? BUILD_ID : "dev") },
-  // built files are served by alchemica under /static/app/
+  // built files are served by Paddock under /static/app/
   base: command === "build" ? "/static/app/" : "/",
   resolve: { alias: { "@": here("./src") } },
   build: {

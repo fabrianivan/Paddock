@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Copies alchemica (the committed code) to a server, without needing a git host:
+# Copies Paddock (the committed code) to a server, without needing a git host:
 #
 #   deploy/ship.sh you@alchemica.your-group.com [/opt/alchemica]
 #

@@ -28,7 +28,7 @@ export function App() {
     return (
       <div className="grid min-h-dvh place-items-center p-4">
         <Card className="w-full max-w-md">
-          <Empty title="alchemica couldn't load">{err.message}</Empty>
+          <Empty title="Paddock couldn't load">{err.message}</Empty>
         </Card>
       </div>
     );

@@ -79,7 +79,7 @@ function Profile() {
               <span className="text-muted">{group ? "None yet. Connect your Atlassian account below, or ask a group admin to add your email domain." : "None configured."}</span>
             ),
           ],
-          [group ? "Signed in with" : "Mode", group ? me.sign_in_with || "your group account" : "Personal: alchemica runs on this machine with the tokens in your .env file."],
+          [group ? "Signed in with" : "Mode", group ? me.sign_in_with || "your group account" : "Personal: Paddock runs on this machine with the tokens in your .env file."],
           ...(config.agent
             ? [["Agent", config.agent.backend === "dry-run" ? "Dry run (no model calls)" : `${config.agent.model} · up to ${money(config.agent.max_budget_usd)} per run`] as [string, string]]
             : []),
@@ -95,7 +95,7 @@ function AccountCard({ id, a, onChanged }: { id: string; a: Account; onChanged: 
   const [busy, setBusy] = useState(false);
   const status = !a.connected ? (["neutral", "Not connected"] as const) : a.status === "ok" ? (["ok", "Connected"] as const) : (["bad", "Needs reconnecting"] as const);
   const disconnect = async () => {
-    if (!confirm(`Disconnect ${a.label}? alchemica will stop using your ${a.label} account until you connect it again.`)) return;
+    if (!confirm(`Disconnect ${a.label}? Paddock will stop using your ${a.label} account until you connect it again.`)) return;
     setBusy(true);
     const ok = await postForm(`/connect/${id}/disconnect`);
     setBusy(false);
@@ -162,7 +162,7 @@ function Accounts() {
   if (!me || !config) return null;
   if (!group) {
     return (
-      <Section id="accounts" icon={<Plug />} title="Company connections" description="In personal mode alchemica uses the tokens in your .env file: JIRA_API_TOKEN_<ID> and GITHUB_TOKEN_<ID> for each company.">
+      <Section id="accounts" icon={<Plug />} title="Company connections" description="In personal mode Paddock uses the tokens in your .env file: JIRA_API_TOKEN_<ID> and GITHUB_TOKEN_<ID> for each company.">
         <div className="grid gap-3 sm:grid-cols-2">
           {config.workspaces.map((w) => {
             const entry = me.workspaces[w.id] || me.workspaces[w.id.toLowerCase()];
@@ -185,7 +185,7 @@ function Accounts() {
     );
   }
   return (
-    <Section id="accounts" icon={<Plug />} title="Connected accounts" description="alchemica only ever acts with your own access. Disconnecting stops it from using that account until you connect it again.">
+    <Section id="accounts" icon={<Plug />} title="Connected accounts" description="Paddock only ever acts with your own access. Disconnecting stops it from using that account until you connect it again.">
       {accounts.isPending ? (
         <Loading rows={2} />
       ) : accounts.data && Object.keys(accounts.data).length ? (
@@ -298,7 +298,7 @@ function Automation() {
                   {[prefs.slack_dm && `as Slack direct messages (to the Slack account with ${me?.user.email})`, push.data?.devices.length && "on your devices with notifications on"]
                     .filter(Boolean)
                     .join(", and ")
-                    .replace(/^/, "alchemica tells you ")}
+                    .replace(/^/, "Paddock tells you ")}
                   .
                 </p>
                 <div className="mt-1 divide-y divide-line">
@@ -313,7 +313,7 @@ function Automation() {
                   ? "Turn on notifications on this device above to choose what reaches you."
                   : group
                     ? "Neither Slack direct messages nor device notifications are set up on this server yet. Company channels may still get updates."
-                    : "In personal mode alchemica doesn't message you unless device notifications are set up; company channels may still get updates if they're set up in .env."}
+                    : "In personal mode Paddock doesn't message you unless device notifications are set up; company channels may still get updates if they're set up in .env."}
               </p>
             )}
           </div>
@@ -326,7 +326,7 @@ function Automation() {
                   hint="Jobs started this way still wait for your approval before anything is pushed, and count against your budget."
                   checked={prefs.preferences.auto_start}
                   onChange={(on) => {
-                    if (on && !confirm("Let alchemica start jobs for you automatically when a ticket matches your company's rule? They spend from your budget.")) return;
+                    if (on && !confirm("Let Paddock start jobs for you automatically when a ticket matches your company's rule? They spend from your budget.")) return;
                     void save({ auto_start: on });
                   }}
                 />
@@ -411,14 +411,14 @@ function DevicePush() {
       {pushSupported() ? (
         <Switch
           label="Notifications on this device"
-          hint={`${deviceLabel()}: jobs ready for review, finished or failed show up even when alchemica isn't open.`}
+          hint={`${deviceLabel()}: jobs ready for review, finished or failed show up even when Paddock isn't open.`}
           checked={here}
           disabled={busy}
           onChange={(on) => void turn(on)}
         />
       ) : (
         <p className="mt-2 text-sm text-muted">
-          {isIOS() ? "On iPhone and iPad, install alchemica first (account menu → Install the app), then turn notifications on from the installed app." : "This browser can't show notifications from alchemica."}
+          {isIOS() ? "On iPhone and iPad, install Paddock first (account menu → Install the app), then turn notifications on from the installed app." : "This browser can't show notifications from alchemica."}
         </p>
       )}
       {devices.length > 0 && (

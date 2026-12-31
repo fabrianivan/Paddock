@@ -166,7 +166,7 @@ class OIDCClient:
                 claims |= {k: v for k, v in info.json().items() if k in ("email", "email_verified", "name")}
                 email = claims.get("email", "")
         if "@" not in email:
-            raise OIDCError("Your account didn't share an email address with alchemica.")
+            raise OIDCError("Your account didn't share an email address with Paddock.")
         if claims.get("email_verified") is False:
             raise OIDCError("Your email address isn't verified with the sign-in provider.")
         return Identity(issuer=claims["iss"], subject=str(claims["sub"]), email=email.lower(), name=claims.get("name") or email)

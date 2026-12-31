@@ -629,7 +629,7 @@ class Store:
     # ---- audit log -----------------------------------------------------------------------
     def audit(self, actor: "Principal | None", action: str, workspace: str = "", target: str = "",
               detail: dict[str, Any] | None = None, ip: str = "", actor_email: str | None = None) -> None:
-        """Append to the audit log. `actor` None = alchemica itself; `actor_email` names someone
+        """Append to the audit log. `actor` None = Paddock itself; `actor_email` names someone
         who isn't a user (yet), e.g. a refused sign-in."""
         with self.engine.begin() as conn:
             conn.execute(audit.insert().values(

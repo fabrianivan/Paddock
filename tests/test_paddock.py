@@ -19,9 +19,9 @@ import pytest
 from alchemica import config as config_module
 from alchemica.agent import ToolPolicy
 from alchemica.config import AgentConfig, RepoRule, SandboxConfig, Settings, load_dotenv
-from alchemica.job_pane import Tail, append, clean, render_agent, status_sequence, tool_line
+from alchemica.job_pane import Tail, append, clean, render_agent, status_sequence, tool_line, wrap
 from alchemica.models import JobSpec
-from alchemica.paddock import BLOCKED, PaddockError, PaddockSandbox, pane_name
+from alchemica.paddock import BLOCKED, PaddockError, PaddockSandbox, pane_name, workspace_name
 from alchemica.pipeline import JobManager
 from alchemica.sandbox import make_sandbox
 
@@ -38,6 +38,8 @@ def test_names_fit_paddocks_rules_and_keep_jobs_apart() -> None:
     assert pane_name({"id": "3f2a9c", "source": "jira", "ref": "WEB-12"}) == "web-12-3f2a"
     assert pane_name({"id": "abcdef", "source": "github", "ref": "acme/warehouse#3"}) == "warehouse-3-abcd"
     assert pane_name({"id": "0123ab", "source": "adhoc", "ref": ""}) == "task-0123"
+    assert workspace_name({"source": "github", "ref": "acme/warehouse#3"}) == "warehouse#3"
+    assert workspace_name({"source": "adhoc", "title": "Add a /health endpoint\x1b[2J to the api"}) == "Add a /health endpoint"
     long = pane_name({"id": "0123ab", "source": "github", "ref": "acme/42-" + "x" * 80 + "#1"})
     assert len(long) <= 32 and long[0].isalpha()
 
@@ -45,7 +47,7 @@ def test_names_fit_paddocks_rules_and_keep_jobs_apart() -> None:
 def test_nothing_from_a_ticket_or_the_agent_drives_the_terminal() -> None:
     hostile = "ok\x1b]52;c;ZXZpbA==\x07\x1b[2J\x1b]7501;done\x07\x9b31m\rend\x00"
     assert clean(hostile) == "ok31mend"
-    assert status_sequence("blocked", "50%; sure?\x07") == "\x1b]7501;blocked;agent=alchemica;message=50%25%3B sure?\x07"
+    assert status_sequence("blocked", "50%; sure?\x07") == "\x1b]7501;blocked;agent=job;message=50%25%3B sure?\x07"
     shown = render_agent("agent.text", {"text": hostile}, {}) + render_agent("agent.denied", {"reason": hostile}, {})
     assert "\x1b]" not in shown and "\x07" not in shown
 
@@ -54,6 +56,12 @@ def test_tool_calls_read_as_one_line() -> None:
     assert tool_line({"name": "Bash", "command": "npm test\n --watch=false"}) == "$ npm test --watch=false"
     assert tool_line({"name": "Edit", "path": "cart.py"}) == "edit cart.py"
     assert "✓" in render_agent("agent.tool", {"id": "1", "name": "TodoWrite", "todos": [{"content": "a", "status": "completed"}]}, {})
+
+
+def test_text_wraps_between_words() -> None:
+    assert wrap("one two three", 8) == "one two\nthree"
+    assert wrap("- a list item that is long\n\n    code  stays", 16) == "- a list item\n  that is long\n\n    code  stays"
+    assert wrap("https://example.com/" + "x" * 30, 20) == "https://example.com/" + "x" * 30
 
 
 def test_half_written_lines_wait_for_their_end(tmp_path: Path) -> None:
@@ -72,7 +80,7 @@ def test_half_written_lines_wait_for_their_end(tmp_path: Path) -> None:
 
 def test_the_agent_may_not_steer_paddock_or_approve_itself(tmp_path: Path) -> None:
     policy = ToolPolicy(tmp_path, AgentConfig(blocked_commands=[*AgentConfig().blocked_commands, *BLOCKED]))
-    for command in ("agent-ctl pane run --pane p2 ls", "alchemica approve 3f2a", "cd x && alchemica  say 3f2a hi"):
+    for command in ("agent-ctl pane run --pane p2 ls", "paddock approve 3f2a", "cd x && Paddock  say 3f2a hi"):
         assert not policy.check("Bash", {"command": command})[0], command
     for command in ("pytest alchemica/tests", "git log --grep alchemica"):
         assert policy.check("Bash", {"command": command})[0], command
@@ -170,7 +178,7 @@ async def test_a_ticket_from_start_to_pull_request_in_a_pane(in_paddock: Setting
     monkeypatch.setattr(config_module, "DOTENV_KEYS", {"JIRA_API_TOKEN"})
     in_paddock.workspaces[0].repos[0] = RepoRule(
         repo="code-alchemica/web-app", projects=["WEB"],
-        # a repository can't slip its own module into alchemica's process, and no secret is in reach
+        # a repository can't slip its own module into Paddock's process, and no secret is in reach
         setup_command="echo 'raise SystemExit(9)' > json.py; env > env.txt", test_command="echo checked && test -f ALCHEMICA_NOTES.md && rm -f json.py")
     mgr = make_manager(in_paddock, {"alchemica": fj}, fg)
     await mgr.start()
@@ -190,14 +198,14 @@ async def test_a_ticket_from_start_to_pull_request_in_a_pane(in_paddock: Setting
         assert fg.prs == []
 
         # what is typed in the pane goes to the agent, several lines as one message
-        paddock.type("also remember the choice\nper person")
+        paddock.type("also add a changelog line\nand a date")
         deadline = time.time() + 20
-        while "remember the choice" not in (Path(job["worktree"]) / "ALCHEMICA_NOTES.md").read_text():
+        while "add a changelog line" not in (Path(job["worktree"]) / "ALCHEMICA_NOTES.md").read_text():
             assert time.time() < deadline
             await asyncio.sleep(0.1)
         await until(mgr, jid, "awaiting_approval")
         said = [e["data"]["text"] for e in mgr.store.events(jid) if e["type"] == "user.message"]
-        assert said == ["also remember the choice\nper person"]
+        assert said == ["also add a changelog line\nand a date"]
 
         paddock.type("/retry")  # refused with the dashboard's own words
         await paddock.shows("Only failed or cancelled jobs can be retried")
@@ -210,7 +218,7 @@ async def test_a_ticket_from_start_to_pull_request_in_a_pane(in_paddock: Setting
     finally:
         await mgr.shutdown()
     paddock.type("one more thing")
-    await paddock.shows("alchemica isn't running, so nothing was sent.")
+    await paddock.shows("Paddock isn't running, so nothing was sent.")
 
 
 @needs_paddock
@@ -276,7 +284,7 @@ async def test_a_restarted_server_picks_the_panes_up_again(in_paddock: Settings,
 
 
 @needs_paddock
-def test_doctor_and_watch(in_paddock: Settings, paddock: Paddock) -> None:
+def test_doctor(in_paddock: Settings, paddock: Paddock) -> None:
     from alchemica.paddock import problems
 
     ok, detail = asyncio.run(problems(in_paddock))

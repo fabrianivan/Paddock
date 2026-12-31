@@ -8,7 +8,7 @@ Each job container gets a throwaway key (`alc-job-…`) with a spending limit. T
 - refuses further calls once the job's limit is reached, or a monthly budget it counts against
   (its owner's, its company's, the group's) is used up, so the agent stops cleanly.
 
-Run it with `alchemica llm-proxy` on the job network (ANTHROPIC_API_KEY set for it only).
+Run it with `paddock llm-proxy` on the job network (ANTHROPIC_API_KEY set for it only).
 """
 
 from __future__ import annotations
@@ -64,7 +64,7 @@ def create_proxy_app(
         yield
         await client.aclose()
 
-    app = FastAPI(title="alchemica llm-proxy", docs_url=None, redoc_url=None, lifespan=lifespan)
+    app = FastAPI(title="paddock llm-proxy", docs_url=None, redoc_url=None, lifespan=lifespan)
     refused: set[tuple[str, str]] = set()  # (job, scope) already written to the audit log
 
     def record(key_row: dict[str, Any], model: str, usage: dict[str, Any]) -> None:
@@ -84,13 +84,13 @@ def create_proxy_app(
         key = request.headers.get("x-api-key") or (auth[7:] if auth.lower().startswith("bearer ") else "")
         key_row = store.job_key(key)
         if key_row is None:
-            return _error(401, "authentication_error", "Not a live alchemica job key.")
+            return _error(401, "authentication_error", "Not a live Paddock job key.")
         endpoint = "models" if path.startswith("models") else path
         if (request.method, endpoint) not in ALLOWED:
-            return _error(404, "not_found_error", f"alchemica's proxy doesn't forward /v1/{path}.")
+            return _error(404, "not_found_error", f"Paddock's proxy doesn't forward /v1/{path}.")
         if key_row["spent_usd"] >= key_row["budget_usd"]:
             return _error(403, "permission_error",
-                          f"alchemica: this job reached its spending limit (${key_row['budget_usd']:.2f}). Ask for a follow-up to continue.")
+                          f"Paddock: this job reached its spending limit (${key_row['budget_usd']:.2f}). Ask for a follow-up to continue.")
         if budgets is not None and endpoint == "messages":
             over = budgets.exceeded(key_row["user_id"], key_row["workspace"])
             if over is not None:
@@ -98,7 +98,7 @@ def create_proxy_app(
                     refused.add((key_row["job_id"], over.scope))
                     store.audit(None, "budget.refused", key_row["workspace"], key_row["job_id"],
                                 {"scope": over.scope, "limit_usd": over.limit_usd, "spent_usd": round(over.spent_usd, 4), "owner": key_row["user_id"]})
-                return _error(403, "permission_error", f"alchemica: {over.refusal()}")
+                return _error(403, "permission_error", f"Paddock: {over.refusal()}")
 
         headers = {h: request.headers[h] for h in FORWARD_HEADERS if h in request.headers}
         headers["x-api-key"] = api_key

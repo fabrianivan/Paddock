@@ -30,12 +30,12 @@ from . import config as config_module
 from .agent import AgentContext, AgentOutcome
 from .config import Settings
 from .gitops import run
-from .job_pane import Tail, append, is_held, lock
+from .job_pane import CLOSED, KIND, Tail, append, is_held, lock, one_line
 
 log = logging.getLogger("alchemica.paddock")
 
 # On top of [agent] blocked_commands: the agent may not steer paddock or approve its own work.
-BLOCKED = [r"\bagent-ctl\b", r"\balchemica\s+(approve|say|step|run|build)\b"]
+BLOCKED = [r"\bagent-ctl\b", r"\b(alchemica|paddock)\s+(approve|say|step|run|build|do)\b"]
 # What Claude needs. Everything else in the server's environment stays here.
 AGENT_ENV = ("ANTHROPIC_", "CLAUDE_", "AWS_", "GOOGLE_APPLICATION_CREDENTIALS", "CLOUD_ML_REGION")
 SHOWN = {"status", "error", "checks", "step", "diff", "pr", "user.message"}
@@ -66,6 +66,14 @@ def pane_name(job: dict[str, Any]) -> str:
     return f"{slug}-{job['id'][:4].lower()}"
 
 
+def workspace_name(job: dict[str, Any]) -> str:
+    """What the sidebar calls the job: its ticket, or the first words of a task."""
+    if job.get("source") != "adhoc":
+        return str(job["ref"]).rsplit("/", 1)[-1]
+    words = one_line(job.get("title"), 60).split()
+    return " ".join(words[:4]) or "task"
+
+
 class PaddockSandbox:
     isolated_checkout = False
     metered = False  # cost comes from the agent's own report
@@ -86,7 +94,7 @@ class PaddockSandbox:
     def ctl(self) -> str:
         found = find_agent_ctl(self.s.sandbox.agent_ctl)
         if not found:
-            raise PaddockError("paddock isn't installed: run ./install.sh in its folder, or set [sandbox] agent_ctl to where agent-ctl is. "
+            raise PaddockError("Paddock's terminal isn't installed: run ./install.sh in its folder, or set [sandbox] agent_ctl to where agent-ctl is. "
                                'mode = "local" runs jobs without it.')
         return found
 
@@ -133,9 +141,9 @@ class PaddockSandbox:
         self._tails.pop(jid, None)
 
         name = pane_name(job)
-        ws, pane = await self._workspace(job, name, old)
+        ws, pane = await self._workspace(job, old)
         info = {
-            "id": jid, "name": name, "ref": job["ref"] if job.get("source") != "adhoc" else f"task {jid[:6]}",
+            "id": jid, "name": name, "label": workspace_name(job), "ref": job["ref"] if job.get("source") != "adhoc" else f"task {jid[:6]}",
             "title": job.get("title") or "", "url": job.get("url") or "", "repo": job.get("repo") or "", "branch": job.get("branch") or "",
             "base": job.get("base_branch") or "main", "worktree": job["worktree"], "workspace_id": ws, "pane_id": pane,
             "agent_ctl": self.ctl, "socket": (await self.call("server.info")).get("socket", ""), "pr": job.get("pr_url") or "",
@@ -143,18 +151,24 @@ class PaddockSandbox:
         (folder / "job.json").write_text(json.dumps(info))
         os.chmod(folder / "job.json", 0o600)
         command = shlex.join([sys.executable, "-P", "-m", "alchemica.job_pane", str(folder)])
-        await self.call("agent.start", name=name, kind="alchemica", pane=pane, command=command)
-
-        tail = self._tail(jid)
-        deadline = time.monotonic() + START_TIMEOUT
-        while time.monotonic() < deadline:
-            if any(m.get("type") == "ready" for m in tail.read()):
-                return
-            await asyncio.sleep(POLL)
+        inbox: asyncio.Queue[dict[str, Any]] = asyncio.Queue()
+        self._runs[jid] = inbox  # before it starts, so that `typed` leaves its first words to us
+        try:
+            await self.call("agent.start", name=name, kind=KIND, pane=pane, command=command)
+            deadline = time.monotonic() + START_TIMEOUT
+            while time.monotonic() < deadline:
+                self._pump(jid)
+                while not inbox.empty():
+                    if inbox.get_nowait().get("type") == "ready":
+                        return
+                await asyncio.sleep(POLL)
+        finally:
+            if self._runs.get(jid) is inbox:
+                del self._runs[jid]
         seen = await self.call("pane.read", pane=pane, lines=15)
         raise PaddockError("The job's pane didn't start. It shows:\n" + str(seen.get("text") or ""))
 
-    async def _workspace(self, job: dict[str, Any], name: str, old: dict[str, Any]) -> tuple[str, str]:
+    async def _workspace(self, job: dict[str, Any], old: dict[str, Any]) -> tuple[str, str]:
         """The job's workspace and the pane to run in: the ones it had, if they are still usable."""
         if old.get("workspace_id"):
             try:
@@ -164,9 +178,9 @@ class PaddockSandbox:
                     return ws["id"], old["pane_id"]
             except (PaddockError, KeyError):
                 pass  # closed since: open a new one
-        ws = await self.call("workspace.create", name=name, path=job["worktree"])
+        ws = await self.call("workspace.create", name=workspace_name(job), path=job["worktree"])
         pane = (await self.call("pane.list", workspace=ws["id"]))["panes"][0]["id"]
-        await self.call("pane.split", pane=pane, direction="down", ratio=0.75)  # a shell in the worktree
+        await self.call("pane.split", pane=pane, direction="down", ratio=0.8)  # a shell in the worktree
         return ws["id"], pane
 
     def _tail(self, jid: str) -> Tail:
@@ -206,7 +220,7 @@ class PaddockSandbox:
                     self._pump(jid)
                     if inbox.empty():
                         finished = True
-                        raise PaddockError("The job's paddock pane was closed while it was running. Retry opens a new one.")
+                        raise PaddockError(CLOSED)
                     continue
                 await asyncio.sleep(POLL)
         finally:
@@ -306,7 +320,7 @@ class PaddockSandbox:
 
 
 async def problems(settings: Settings) -> tuple[bool, str]:
-    """For `alchemica doctor`: is paddock there, and does it answer?"""
+    """For `paddock doctor`: is paddock there, and does it answer?"""
     try:
         box = PaddockSandbox(settings)
         info = await box.call("server.info")

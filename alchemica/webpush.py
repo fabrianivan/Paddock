@@ -5,7 +5,7 @@ Standards, implemented here with `cryptography` and `httpx` (no extra dependenci
 - RFC 8291 + RFC 8188 (aes128gcm): the message is encrypted for that one browser. The push service
   only ever sees ciphertext.
 
-A subscription's endpoint URL comes from the browser, so it's untrusted: alchemica only ever posts
+A subscription's endpoint URL comes from the browser, so it's untrusted: Paddock only ever posts
 to the known push services (PUSH_HOSTS), over HTTPS, and never follows redirects.
 """
 
@@ -62,10 +62,10 @@ class Vapid:
 
     @classmethod
     def from_env_value(cls, value: str, subject: str) -> "Vapid":
-        """ALCHEMICA_VAPID_PRIVATE_KEY: the raw 32-byte key, base64url (what `alchemica keygen` prints)."""
+        """ALCHEMICA_VAPID_PRIVATE_KEY: the raw 32-byte key, base64url (what `paddock keygen` prints)."""
         raw = unb64u(value.strip())
         if len(raw) != 32:
-            raise ValueError("ALCHEMICA_VAPID_PRIVATE_KEY must be 32 bytes, base64url-encoded (run `alchemica keygen`)")
+            raise ValueError("ALCHEMICA_VAPID_PRIVATE_KEY must be 32 bytes, base64url-encoded (run `paddock keygen`)")
         return cls(ec.derive_private_key(int.from_bytes(raw, "big"), ec.SECP256R1()), subject)
 
     def private_value(self) -> str:

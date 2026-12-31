@@ -40,12 +40,6 @@ impl PaneView {
         self.parser.process(&decode(data));
         self.seq = seq;
     }
-
-    pub fn resize(&mut self, rows: u16, cols: u16) {
-        if self.parser.screen().size() != (rows, cols) {
-            self.parser.screen_mut().set_size(rows.max(1), cols.max(1));
-        }
-    }
 }
 
 fn color(c: vt100::Color) -> Color {

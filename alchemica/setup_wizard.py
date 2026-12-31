@@ -1,4 +1,4 @@
-"""`alchemica setup`: get personal mode running against your real Jira, GitHub and Claude.
+"""`paddock setup`: get personal mode running against your real Jira, GitHub and Claude.
 
 You type your tokens into your own terminal (hidden), each one is checked against the service
 right away, you pick the Jira projects and repositories, and the wizard writes alchemica.toml and
@@ -178,11 +178,11 @@ def _s(value: str) -> str:
 
 def render_toml(a: Answers) -> str:
     lines = [
-        f"# Written by `alchemica setup` on {date.today().isoformat()}. Secrets are in .env, not here.",
+        f"# Written by `paddock setup` on {date.today().isoformat()}. Secrets are in .env, not here.",
         "# Every option, explained: alchemica/templates/alchemica.example.toml",
         "",
         "[general]",
-        'name = "alchemica"',
+        'name = "Paddock"',
         "",
         "[agent]",
         'backend = "claude"',
@@ -224,7 +224,7 @@ def render_toml(a: Answers) -> str:
 
 def render_env(a: Answers) -> str:
     lines = [
-        f"# Written by `alchemica setup` on {date.today().isoformat()}. Keep this file private (it is chmod 600).",
+        f"# Written by `paddock setup` on {date.today().isoformat()}. Keep this file private (it is chmod 600).",
         "",
         "# Jira Cloud: your Atlassian account (https://id.atlassian.com/manage-profile/security/api-tokens)",
         f"JIRA_EMAIL={a.jira_email}",

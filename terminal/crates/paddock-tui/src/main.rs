@@ -8,6 +8,7 @@
 mod app;
 mod geometry;
 mod input;
+mod jobs;
 mod notify;
 mod select;
 mod theme;
@@ -31,7 +32,7 @@ use std::sync::mpsc::{channel, Receiver, RecvTimeoutError};
 use std::time::Duration;
 
 #[derive(Parser)]
-#[command(name = "paddock", version, about = "Terminal workspace manager for coding agents")]
+#[command(name = "paddock", version, about = "Workspaces, terminals and jobs for coding agents", after_help = jobs::HELP)]
 struct Args {
     /// Project directory to open, or to bring to the front if it is open
     dir: Option<String>,
@@ -46,6 +47,9 @@ struct Args {
 }
 
 fn main() -> ExitCode {
+    if jobs::requested() {
+        return jobs::run();
+    }
     let args = Args::parse();
     if std::env::var_os(env::PANE).is_some() && !args.allow_nested {
         eprintln!("paddock: this shell is already inside a paddock pane. Use agent-ctl here, or pass --allow-nested.");

@@ -69,10 +69,10 @@ def job_message(settings: Settings, event: str, job: dict[str, Any], owner: dict
         "awaiting_approval": f"{who}'s job is waiting for approval. Review the changes, then approve to push and open the pull request.",
         "done": f"{who}'s job finished." + (" The pull request is open." if job.get("pr_url") else ""),
         "failed": f"{who}'s job stopped: {(job.get('error') or 'no details').splitlines()[0][:300]}",
-        "auto_started": f"alchemica started a job for {who} {note}." if note else f"alchemica started a job for {who}.",
+        "auto_started": f"Paddock started a job for {who} {note}." if note else f"Paddock started a job for {who}.",
     }.get(event, note)
     base = settings.group.public_url or f"http://{settings.server_host}:{settings.server_port}"
-    links = [("Open in alchemica", f"{base.rstrip('/')}/jobs/{quote(job['id'])}")]
+    links = [("Open in Paddock", f"{base.rstrip('/')}/jobs/{quote(job['id'])}")]
     if _link(job.get("pr_url")):
         links.append(("Pull request", job["pr_url"]))
     if _link(job.get("url")):
@@ -145,7 +145,7 @@ def render_push(msg: dict[str, Any]) -> dict[str, Any]:
     title = " · ".join(x for x in (msg.get("headline"), msg.get("ref")) if x)
     body = " ".join(x for x in (msg.get("title"), msg.get("text")) if x)
     url = next((u for _, u in msg.get("links") or [] if _link(u)), "/")
-    return {"title": title[:120] or "alchemica", "body": body[:400], "url": url, "tag": str(msg.get("ref") or "")[:80]}
+    return {"title": title[:120] or "Paddock", "body": body[:400], "url": url, "tag": str(msg.get("ref") or "")[:80]}
 
 
 def render_teams(msg: dict[str, Any]) -> dict[str, Any]:

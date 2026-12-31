@@ -1,10 +1,10 @@
 #!/bin/sh
-# Set up (or update) alchemica on this Docker host. Safe to run again at any time:
+# Set up (or update) Paddock on this Docker host. Safe to run again at any time:
 #   1. checks deploy/.env and deploy/alchemica.toml exist
-#   2. builds the alchemica image and the job image
+#   2. builds the Paddock image and the job image
 #   3. fills in generated secrets in .env (never replaces one that is already set)
 #   4. finds the Docker socket's group, creates the data folders
-#   5. checks the configuration, starts everything, and runs `alchemica doctor`
+#   5. checks the configuration, starts everything, and runs `Paddock doctor`
 set -eu
 cd "$(dirname "$0")"
 
@@ -51,7 +51,7 @@ esac
 
 image=$(get ALCHEMICA_IMAGE)
 image=${image:-alchemica:local}
-say "Building the alchemica image ($image). The first build takes a few minutes…"
+say "Building the Paddock image ($image). The first build takes a few minutes…"
 build -f Dockerfile -t "$image" ..
 run() { docker run --rm "$image" "$@"; }
 
@@ -60,13 +60,13 @@ if [ -z "$(get POSTGRES_PASSWORD)" ]; then
   say "Generated POSTGRES_PASSWORD."
 fi
 if [ -z "$(get ALCHEMICA_SECRET_KEY)" ] || [ -z "$(get ALCHEMICA_ENCRYPTION_KEY)" ]; then
-  keys=$(run alchemica keygen 2>/dev/null)
+  keys=$(run Paddock keygen 2>/dev/null)
   [ -n "$(get ALCHEMICA_SECRET_KEY)" ] || set_var ALCHEMICA_SECRET_KEY "$(printf '%s\n' "$keys" | sed -n 's/^ALCHEMICA_SECRET_KEY=//p')"
   [ -n "$(get ALCHEMICA_ENCRYPTION_KEY)" ] || set_var ALCHEMICA_ENCRYPTION_KEY "$(printf '%s\n' "$keys" | sed -n 's/^ALCHEMICA_ENCRYPTION_KEY=//p')"
   say "Generated ALCHEMICA_SECRET_KEY and ALCHEMICA_ENCRYPTION_KEY. Back up deploy/.env now: without it, stored accounts can't be decrypted."
 fi
 if [ -z "$(get ALCHEMICA_VAPID_PRIVATE_KEY)" ]; then
-  set_var ALCHEMICA_VAPID_PRIVATE_KEY "$(run alchemica keygen 2>/dev/null | sed -n 's/^ALCHEMICA_VAPID_PRIVATE_KEY=\([^ ]*\).*/\1/p')"
+  set_var ALCHEMICA_VAPID_PRIVATE_KEY "$(run Paddock keygen 2>/dev/null | sed -n 's/^ALCHEMICA_VAPID_PRIVATE_KEY=\([^ ]*\).*/\1/p')"
   say "Generated ALCHEMICA_VAPID_PRIVATE_KEY (push notifications)."
 fi
 
@@ -82,12 +82,12 @@ say "Building the job image ($runner)…"
 build -f runner.Dockerfile -t "$runner" ..
 
 say "Checking the configuration…"
-docker compose run --rm --no-deps -T web alchemica doctor --role web --quick \
+docker compose run --rm --no-deps -T web Paddock doctor --role web --quick \
   || fail "Fix the items marked ✗ (in deploy/.env or deploy/alchemica.toml), then run ./setup.sh again."
 
-say "Starting alchemica…"
+say "Starting Paddock…"
 docker compose up -d --wait
-docker compose exec -T worker alchemica doctor --role worker || true
+docker compose exec -T worker Paddock doctor --role worker || true
 
 public=$(get ALCHEMICA_PUBLIC_URL)
 say "Done: ${public:-https://$domain}"

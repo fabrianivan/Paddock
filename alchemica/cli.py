@@ -1,11 +1,11 @@
-"""alchemica command line.
+"""Paddock command line.
 
-    alchemica serve                 start the dashboard (http://127.0.0.1:21312)
-    alchemica jira                  your open Jira tickets
-    alchemica gh prs|issues|reviews your GitHub work in the org
-    alchemica build WEB-123 -f      start a job on the running server and follow it
-    alchemica do "task api: …"      run any dashboard command
-    alchemica run WEB-123           run a job in this process, no server (CI / cron)
+    paddock serve                 start the dashboard (http://127.0.0.1:21312)
+    paddock jira                  your open Jira tickets
+    paddock gh prs|issues|reviews your GitHub work in the org
+    paddock build WEB-123 -f      start a job on the running server and follow it
+    paddock do "task api: …"      run any dashboard command
+    paddock run WEB-123           run a job in this process, no server (CI / cron)
 """
 
 from __future__ import annotations
@@ -24,7 +24,7 @@ import typer
 
 from .config import Settings, env_suffix, load_settings
 
-app = typer.Typer(add_completion=False, no_args_is_help=True, help="code-alchemica's coding agent.")
+app = typer.Typer(add_completion=False, no_args_is_help=True, help="Paddock: builds your Jira and GitHub tickets with Claude, and waits for your approval.")
 gh_app = typer.Typer(no_args_is_help=True, help="Your GitHub work in the org.")
 app.add_typer(gh_app, name="gh")
 
@@ -87,7 +87,7 @@ def format_event(ev: dict[str, Any]) -> str | None:
 
 
 class Server:
-    """Thin client for a running `alchemica serve`."""
+    """Thin client for a running `paddock serve`."""
 
     def __init__(self, s: Settings):
         self.s = s
@@ -101,10 +101,10 @@ class Server:
         try:
             r = self.http.request(method, "/api" + path, **kw)
         except httpx.ConnectError:
-            typer.secho("The alchemica server isn't running. Start it with `alchemica serve`, or use `alchemica run`.", fg="red", err=True)
+            typer.secho("The Paddock server isn't running. Start it with `paddock serve`, or use `paddock run`.", fg="red", err=True)
             raise typer.Exit(2)
         if r.status_code == 401 and self.s.group.enabled:
-            typer.secho(f"This alchemica uses SSO sign-in. Use the dashboard at {self.s.group.public_url} "
+            typer.secho(f"This Paddock uses SSO sign-in. Use the dashboard at {self.s.group.public_url} "
                         "(command-line access for signed-in users isn't available yet).", fg="red", err=True)
             raise typer.Exit(1)
         if r.status_code >= 400:
@@ -139,7 +139,7 @@ class Server:
 
 def _after_follow(status: str, jid: str) -> None:
     if status == "awaiting_approval":
-        typer.secho(f"\nWaiting for your review. Approve with `alchemica approve {jid}` or in the dashboard.", fg="yellow")
+        typer.secho(f"\nWaiting for your review. Approve with `paddock approve {jid}` or in the dashboard.", fg="yellow")
     elif status == "failed":
         raise typer.Exit(1)
 
@@ -159,7 +159,7 @@ def init(force: bool = typer.Option(False, help="Overwrite existing files")) -> 
             continue
         shutil.copy(here / name, dest)
         typer.secho(f"wrote {dest}", fg="green")
-    typer.echo("Next: add your companies and repos to alchemica.toml, tokens to .env, then run `alchemica doctor`.\n"
+    typer.echo("Next: add your companies and repos to alchemica.toml, tokens to .env, then run `paddock doctor`.\n"
                "Rename alchemica_init.example.py to alchemica_init.py to use Python-defined steps.")
 
 
@@ -190,7 +190,7 @@ def setup(
 
     a = w.Answers(paddock=os.name == "posix" and find_agent_ctl() is not None)
     client = w.make_client()
-    typer.secho("⚗ alchemica setup: your tokens stay on this computer, in .env (readable only by you).", bold=True)
+    typer.secho("⚗ Paddock setup: your tokens stay on this computer, in .env (readable only by you).", bold=True)
 
     step("1/4  Jira")
     while True:
@@ -206,7 +206,7 @@ def setup(
     keys = [p["key"] for p in projects]
     for i, p in enumerate(projects, 1):
         typer.echo(f"  {i:>3}. {p['key']:<10} {p['name']}")
-    a.projects = w.pick("Which projects should alchemica build? (numbers or keys, comma-separated, or 'all')", keys, ask,
+    a.projects = w.pick("Which projects should Paddock build? (numbers or keys, comma-separated, or 'all')", keys, ask,
                         default="all" if len(keys) <= 5 else "") if keys else []
 
     step("2/4  GitHub")
@@ -262,7 +262,7 @@ def setup(
     toml_path, env_path = w.write_files(a, folder)
     ok(f"{toml_path}")
     ok(f"{env_path} (only you can read it)")
-    typer.echo("\nNext:\n  alchemica doctor      # checks everything once more\n  alchemica serve       # → http://127.0.0.1:21312")
+    typer.echo("\nNext:\n  paddock doctor      # checks everything once more\n  paddock serve       # → http://127.0.0.1:21312")
     if not a.anthropic_key:
         typer.echo("Claude: jobs use the Claude Code login on this computer. If a job says it isn't logged in, add ANTHROPIC_API_KEY to .env.")
 
@@ -492,7 +492,7 @@ def serve(
     typer.echo(f"  agent: {s.agent.backend} · {s.agent.model} · up to {s.max_concurrent_jobs} job(s) at once")
     typer.echo(f"  data:  {s.home}")
     if s.group.enabled:
-        typer.echo("  jobs:  " + ("an in-process worker (--with-worker)" if with_worker else "run by `alchemica worker` processes"))
+        typer.echo("  jobs:  " + ("an in-process worker (--with-worker)" if with_worker else "run by `paddock worker` processes"))
     uvicorn.run(create_app(s, embedded_worker=with_worker), host=s.server_host, port=s.server_port, log_level="warning")
 
 
@@ -536,10 +536,10 @@ def watch(config: Path | None = CONFIG_OPT) -> None:
     ctl = find_agent_ctl(s.sandbox.agent_ctl)
     ui = Path(ctl).with_name("paddock") if ctl else None
     if ui is None or not ui.exists():
-        typer.secho("paddock isn't installed: run ./install.sh in alchemica's folder.", fg="red")
+        typer.secho("Paddock's terminal isn't installed: run ./install.sh in its folder.", fg="red")
         raise typer.Exit(1)
     if s.sandbox.mode != "paddock":
-        typer.secho('Jobs don\'t run in paddock yet: set [sandbox] mode = "paddock" in alchemica.toml.', fg="yellow")
+        typer.secho('Jobs don\'t run in the terminal yet: set [sandbox] mode = "paddock" in alchemica.toml.', fg="yellow")
     os.execv(ui, [str(ui)])
 
 
@@ -614,7 +614,7 @@ def _tag(ws, multi: bool) -> str:
 
 @app.command()
 def companies(config: Path | None = CONFIG_OPT) -> None:
-    """List the companies (workspaces) alchemica knows about."""
+    """List the companies (workspaces) Paddock knows about."""
     s = load_settings(config)
     for ws in s.workspaces:
         jira = typer.style("jira ✓", fg="green") if ws.jira_enabled else typer.style("jira –", dim=True)
@@ -717,7 +717,7 @@ def gh_reviews(workspace: str = WS_OPT, config: Path | None = CONFIG_OPT) -> Non
 def do(command: list[str] = typer.Argument(..., help='A dashboard command, e.g. "build WEB-123 in web-app"'),
        follow: bool = typer.Option(False, "--follow", "-f", help="Follow the job's progress"),
        config: Path | None = CONFIG_OPT) -> None:
-    """Run a dashboard command (`alchemica do help` lists them)."""
+    """Run a dashboard command (`paddock do help` lists them)."""
     srv = Server(load_settings(config))
     res = srv.call("POST", "/command", json={"text": " ".join(command)})
     typer.echo(res.get("message", ""))
@@ -819,7 +819,7 @@ def steps(config: Path | None = CONFIG_OPT) -> None:
 
 @app.command()
 def step(job: str, name: str, follow: bool = typer.Option(True, "--follow/--no-follow", "-f"), config: Path | None = CONFIG_OPT) -> None:
-    """Run one custom step in a job's worktree (e.g. `alchemica step 3f2a e2e`)."""
+    """Run one custom step in a job's worktree (e.g. `paddock step 3f2a e2e`)."""
     srv = Server(load_settings(config))
     j = srv.call("POST", f"/jobs/{job}/steps/{name}")
     if follow:
@@ -869,7 +869,7 @@ def run(target: list[str] = typer.Argument(..., help='A ticket ("WEB-123", "api#
                         typer.echo(out)
             final = store.get_job(job["id"]) or {}
             if final.get("status") == "awaiting_approval":
-                typer.secho(f"\nDone. Worktree: {final['worktree']}\nReview it, then publish with `alchemica serve` + approve {final['id']}, or rerun with --publish.", fg="yellow")
+                typer.secho(f"\nDone. Worktree: {final['worktree']}\nReview it, then publish with `paddock serve` + approve {final['id']}, or rerun with --publish.", fg="yellow")
             return final.get("status", "failed")
         finally:
             await mgr.shutdown()
@@ -883,5 +883,10 @@ def run(target: list[str] = typer.Argument(..., help='A ticket ("WEB-123", "api#
     raise typer.Exit(1 if status == "failed" else 0)
 
 
+def main() -> None:
+    """The installed command. `paddock serve` and the others arrive here too."""
+    app(prog_name=os.environ.get("PADDOCK_COMMAND") or None)
+
+
 if __name__ == "__main__":
-    app()
+    main()
