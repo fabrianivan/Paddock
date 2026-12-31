@@ -135,15 +135,47 @@ func exists(p string) bool {
 func (g *Git) EnsureClone(ctx context.Context, ws *config.Workspace, repo string, log LogFunc, token string) (string, error) {
 	path := g.MirrorPath(ws, repo)
 	opts := GitOpts{Log: log, Check: true, WS: ws, Token: token}
-	if exists(filepath.Join(path, ".git")) {
+	if g.isRepo(ctx, filepath.Join(path, ".git")) {
 		_, err := g.Run(ctx, path, opts, "fetch", "origin", "--prune")
 		return path, err
 	}
-	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
-		return "", err
+	return path, g.clone(ctx, path, opts, CloneURL(ws, repo))
+}
+
+func (g *Git) isRepo(ctx context.Context, gitDir string) bool {
+	if !exists(gitDir) {
+		return false
 	}
-	_, err := g.Run(ctx, filepath.Dir(path), opts, "clone", "--filter=blob:none", CloneURL(ws, repo), filepath.Base(path))
-	return path, err
+	code, _, err := Run(ctx, Cmd{Args: []string{"git", "rev-parse", "--resolve-git-dir", gitDir}}, filepath.Dir(gitDir), RunOpts{})
+	return err == nil && code == 0
+}
+
+// clone clones next to path and moves it there when it is whole. A clone that is cut off (a
+// cancelled job, a server that stops) must not leave half a repository that every later job
+// trips over.
+func (g *Git) clone(ctx context.Context, path string, opts GitOpts, url string) error {
+	dir, name := filepath.Split(path)
+	part := filepath.Join(dir, "."+name+".part")
+	if err := os.RemoveAll(part); err != nil {
+		return err
+	}
+	defer os.RemoveAll(part)
+	if err := os.MkdirAll(part, 0o755); err != nil {
+		return err
+	}
+	if _, err := g.Run(ctx, part, opts, "clone", "--filter=blob:none", url, name); err != nil {
+		return err
+	}
+	if exists(path) { // half a clone, from before this was done in two steps
+		broken := filepath.Join(dir, "."+name+".broken")
+		if err := os.RemoveAll(broken); err != nil {
+			return err
+		}
+		if err := os.Rename(path, broken); err != nil {
+			return err
+		}
+	}
+	return os.Rename(filepath.Join(part, name), path)
 }
 
 // RemoteBranchExists reports whether the clone knows origin/branch.

@@ -262,3 +262,41 @@ func TestConcurrentWorktreesShareTheClone(t *testing.T) {
 		t.Errorf("%v", err)
 	}
 }
+
+// A clone that was cut off is replaced, and one that is cut off now leaves nothing behind.
+func TestHalfACloneIsReplaced(t *testing.T) {
+	isolateGit(t)
+	root := t.TempDir()
+	remotes := filepath.Join(root, "remotes")
+	if _, err := fakes.MakeRemote(remotes, "o/r"); err != nil {
+		t.Fatal(err)
+	}
+	s := config.New()
+	s.Home = filepath.Join(root, "home")
+	ws := config.NewWorkspace("w")
+	ws.GitBaseURL = "file://" + remotes
+	g := New(s)
+	path := g.MirrorPath(ws, "o/r")
+
+	ctx, cancel := context.WithCancel(context.Background())
+	if _, err := g.PrepareWorktree(ctx, ws, "o/r", "b1", "main", func(string) { cancel() }, ""); err == nil {
+		t.Log("the clone was faster than the cancel")
+	} else if exists(filepath.Join(path, ".git")) && !g.isRepo(context.Background(), filepath.Join(path, ".git")) {
+		t.Error("half a clone was left behind")
+	}
+	if exists(filepath.Join(filepath.Dir(path), ".r.part")) {
+		t.Error("the unfinished clone was left behind")
+	}
+
+	if err := os.RemoveAll(path); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(filepath.Join(path, ".git", "objects"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	for _, branch := range []string{"b2", "b3"} {
+		if _, err := g.PrepareWorktree(context.Background(), ws, "o/r", branch, "main", nil, ""); err != nil {
+			t.Errorf("%s: %v", branch, err)
+		}
+	}
+}

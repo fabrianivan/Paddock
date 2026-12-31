@@ -6,6 +6,7 @@ import asyncio
 import base64
 import os
 import re
+import shutil
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -139,13 +140,34 @@ class Git:
         host = "local" if ws.git_base_url else re.sub(r"^\w+://", "", ws.github_web_url).strip("/")
         return self.s.repos_dir / host / repo
 
+    async def _is_repo(self, git_dir: Path) -> bool:
+        if not git_dir.exists():
+            return False
+        code, _ = await run(["git", "rev-parse", "--resolve-git-dir", str(git_dir)], git_dir.parent, check=False)
+        return code == 0
+
+    async def _clone(self, path: Path, url: str, *args: str, log: LogFn | None, ws: Workspace | None = None, token: str | None = None) -> None:
+        """Clone next to `path` and move it there when it is whole. A clone that is cut off (a cancelled
+        job, a server that stops) must not leave half a repository that every later job trips over."""
+        part = path.parent / f".{path.name}.part"
+        shutil.rmtree(part, ignore_errors=True)
+        part.mkdir(parents=True)
+        try:
+            await self.git(part, "clone", *args, url, path.name, log=log, ws=ws, token=token)
+            if path.exists() and any(path.iterdir()):  # half a clone, from before this was done in two steps
+                broken = path.parent / f".{path.name}.broken"
+                shutil.rmtree(broken, ignore_errors=True)
+                path.rename(broken)
+            (part / path.name).replace(path)
+        finally:
+            shutil.rmtree(part, ignore_errors=True)
+
     async def ensure_clone(self, ws: Workspace, repo: str, log: LogFn | None = None, token: str | None = None) -> Path:
         path = self.mirror_path(ws, repo)
-        if (path / ".git").exists():
+        if await self._is_repo(path / ".git"):
             await self.git(path, "fetch", "origin", "--prune", log=log, ws=ws, token=token)
         else:
-            path.parent.mkdir(parents=True, exist_ok=True)
-            await self.git(path.parent, "clone", "--filter=blob:none", self.clone_url(ws, repo), path.name, log=log, ws=ws, token=token)
+            await self._clone(path, self.clone_url(ws, repo), "--filter=blob:none", log=log, ws=ws, token=token)
         return path
 
     async def remote_branch_exists(self, clone: Path, branch: str) -> bool:
@@ -181,11 +203,10 @@ class Git:
     async def ensure_mirror(self, ws: Workspace, repo: str, log: LogFn | None = None, token: str | None = None) -> Path:
         """A bare mirror of every branch, refreshed before each job (fast local clones from it)."""
         path = self.mirror_cache(ws, repo)
-        if path.exists():
+        if await self._is_repo(path):
             await self.git(path, "fetch", "--prune", "origin", log=log, ws=ws, token=token)
         else:
-            path.parent.mkdir(parents=True, exist_ok=True)
-            await self.git(path.parent, "clone", "--mirror", self.clone_url(ws, repo), path.name, log=log, ws=ws, token=token)
+            await self._clone(path, self.clone_url(ws, repo), "--mirror", log=log, ws=ws, token=token)
         return path
 
     async def prepare_job_checkout(
@@ -193,14 +214,13 @@ class Git:
     ) -> Path:
         """A full clone just for this job: nothing on disk is shared with other jobs, so a job's
         container can't touch another job's history. Pushes still go to the real remote."""
-        if (dest / ".git").is_dir():
+        if await self._is_repo(dest / ".git"):
             if log:
                 await log(f"reusing this job's checkout {dest}")
             return dest
         async with self._lock(self.mirror_cache(ws, repo)):  # concurrent jobs on one repo share the mirror
             mirror = await self.ensure_mirror(ws, repo, log, token)
-            dest.parent.mkdir(parents=True, exist_ok=True)
-            await self.git(dest.parent, "clone", "--no-hardlinks", "--no-checkout", str(mirror), dest.name, log=log)
+            await self._clone(dest, str(mirror), "--no-hardlinks", "--no-checkout", log=log)
         await self.git(dest, "remote", "set-url", "origin", self.clone_url(ws, repo))
         start = f"origin/{branch}" if await self.remote_branch_exists(dest, branch) else f"origin/{base}"
         await self.git(dest, "checkout", "-B", branch, start, log=log)
