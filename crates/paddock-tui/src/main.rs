@@ -108,7 +108,11 @@ fn start(args: Args) -> Result<Option<String>, Box<dyn std::error::Error>> {
 
     let cfg = paddock_config::load(&paddock_config::config_dir(), None);
     let mouse = cfg.config.ui.mouse;
+    let outdated = daemon_is_older(&mut client);
     let mut app = App::new(client, cfg);
+    if outdated {
+        app.error("the running daemon is from an older build; stop it (prefix D) and start paddock again");
+    }
     {
         let mods = app.mods.clone();
         std::thread::spawn(move || app::run_mod_sections(mods, tx));
@@ -124,6 +128,16 @@ fn start(args: Args) -> Result<Option<String>, Box<dyn std::error::Error>> {
     ratatui::restore();
     result?;
     Ok(app.quit.take())
+}
+
+/// Whether the daemon was started before the `core-server` now on disk was
+/// built. It keeps running through an update, and then lacks what is new.
+fn daemon_is_older(client: &mut Client) -> bool {
+    let Ok(info) = client.call::<ServerInfoMethod>(&Empty {}) else { return false };
+    let built = std::fs::metadata(daemon::daemon_binary()).and_then(|m| m.modified()).ok();
+    built
+        .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+        .is_some_and(|t| t.as_millis() as u64 > info.started_at_ms)
 }
 
 /// With a directory: open a workspace on it, or focus the one already open

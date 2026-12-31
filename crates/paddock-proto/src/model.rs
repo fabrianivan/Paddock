@@ -215,6 +215,9 @@ pub struct PaneInfo {
     pub workspace: String,
     pub session: String,
     pub title: String,
+    /// The title was given by a person or a layout, not by the program.
+    #[serde(default)]
+    pub named: bool,
     pub cwd: String,
     /// The command the pane was started with (a shell unless given).
     pub command: Vec<String>,
@@ -234,6 +237,39 @@ pub struct PaneInfo {
     pub agent: Option<AgentInfo>,
     pub state: StateInfo,
     pub created_at_ms: u64,
+}
+
+impl PaneInfo {
+    /// What to call the pane in a list: the agent in it, the name someone gave
+    /// it, the command running in it, or else the program's title.
+    pub fn label(&self) -> String {
+        if let Some(agent) = &self.agent {
+            let label = match &agent.name {
+                // `claude-1` says what it is; `reviewer` does not.
+                Some(name) if name.starts_with(&agent.kind) => name.clone(),
+                Some(name) => format!("{}:{name}", agent.kind),
+                None => agent.kind.clone(),
+            };
+            return if agent.running { label } else { format!("{label} (not running)") };
+        }
+        if self.named {
+            return self.title.clone();
+        }
+        self.running().unwrap_or_else(|| self.title.clone())
+    }
+
+    /// The command line in the foreground, unless that is the pane's own shell.
+    pub fn running(&self) -> Option<String> {
+        let process = self.foreground.as_ref().filter(|p| self.alive && Some(p.pid) != self.pid)?;
+        let program = process.argv.first().map(String::as_str).unwrap_or(&process.name);
+        let program = program.rsplit('/').next().unwrap_or(program);
+        let mut line = if program.is_empty() { process.name.clone() } else { program.to_string() };
+        for arg in process.argv.iter().skip(1) {
+            line.push(' ');
+            line.push_str(arg);
+        }
+        Some(line.chars().filter(|c| !c.is_control()).take(80).collect())
+    }
 }
 
 /// A named agent, as listed by `agent.list`.

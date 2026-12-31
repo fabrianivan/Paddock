@@ -322,6 +322,7 @@ impl Core {
             workspace: meta.workspace.clone(),
             session: meta.session.clone(),
             title: meta.title.clone(),
+            named: meta.title_fixed,
             cwd: meta.cwd.clone(),
             command: meta.command.clone(),
             pid: meta.pid,

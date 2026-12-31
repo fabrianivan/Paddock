@@ -2918,6 +2918,11 @@
           "title": {
             "type": "string"
           },
+          "named": {
+            "type": "boolean",
+            "description": "The title was given by a person or a layout, not by the program.",
+            "default": false
+          },
           "cwd": {
             "type": "string"
           },

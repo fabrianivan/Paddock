@@ -131,6 +131,42 @@ pub struct App {
     last_config_check: Instant,
 }
 
+const DIR_HINT: &str = "Project directory. Tab completes it.";
+
+/// Completes the last part of a directory path as far as it is unambiguous,
+/// and lists the choices when it is not.
+fn complete_dir(typed: &str) -> (String, Vec<String>) {
+    let split = typed.rfind('/').map(|i| i + 1).unwrap_or(0);
+    let (parent, start) = typed.split_at(split);
+    if typed == "~" {
+        return ("~/".into(), Vec::new());
+    }
+    let dir = if parent.is_empty() { ".".into() } else { paddock_config::expand_tilde(parent) };
+    let Ok(entries) = std::fs::read_dir(dir) else { return (typed.into(), Vec::new()) };
+    let mut names: Vec<String> = entries
+        .flatten()
+        .filter(|e| e.path().is_dir())
+        .filter_map(|e| e.file_name().into_string().ok())
+        .filter(|n| n.starts_with(start) && (start.starts_with('.') || !n.starts_with('.')))
+        .collect();
+    names.sort();
+    match names.as_slice() {
+        [] => (typed.into(), Vec::new()),
+        [only] => (format!("{parent}{only}/"), Vec::new()),
+        [first, rest @ ..] => {
+            let common = first
+                .char_indices()
+                .map(|(i, c)| i + c.len_utf8())
+                .take_while(|end| rest.iter().all(|n| n.starts_with(&first[..*end])))
+                .last()
+                .unwrap_or(0);
+            let value = format!("{parent}{}", &first[..common]);
+            names.truncate(24);
+            (value, names)
+        }
+    }
+}
+
 fn encode_b64(bytes: &[u8]) -> String {
     base64::engine::general_purpose::STANDARD.encode(bytes)
 }
@@ -579,6 +615,11 @@ impl App {
             Backspace => {
                 prompt.value.pop();
             }
+            Tab if matches!(prompt.kind, PromptKind::NewWorkspace) => {
+                let (value, choices) = complete_dir(&prompt.value);
+                prompt.value = value;
+                prompt.hint = if choices.is_empty() { DIR_HINT.into() } else { choices.join("  ") };
+            }
             Char(c) if !key.ctrl && !key.alt => prompt.value.push(c),
             Enter => {
                 let Mode::Prompt(prompt) = std::mem::replace(&mut self.mode, Mode::Normal) else { return };
@@ -639,7 +680,8 @@ impl App {
                         (1..).map(|i| format!("{kind}-{i}")).find(|n| !taken.contains(&n.as_str())).expect("unbounded")
                     }
                 };
-                self.call::<AgentStart>(AgentStartParams {
+                self.zoomed = None;
+                let started = self.call::<AgentStart>(AgentStartParams {
                     name,
                     kind: kind.to_string(),
                     pane: None,
@@ -649,6 +691,10 @@ impl App {
                     command: None,
                     cwd: None,
                 });
+                // Whoever starts an agent here wants to talk to it.
+                if let Some(agent) = started {
+                    self.go(Target::Pane(agent.pane));
+                }
             }
             PromptKind::RenameTab(tab) => {
                 if !value.is_empty() {
@@ -1099,7 +1145,7 @@ impl App {
             }
             "workspace.new" => {
                 let start = std::env::current_dir().map(|p| p.to_string_lossy().into_owned()).unwrap_or_default();
-                self.prompt("New workspace", "project directory", start, PromptKind::NewWorkspace);
+                self.prompt("New workspace", DIR_HINT, start, PromptKind::NewWorkspace);
             }
             "workspace.next" => self.cycle_workspace(1),
             "workspace.prev" => self.cycle_workspace(-1),
@@ -1136,7 +1182,7 @@ impl App {
                     let kinds = self.cfg.agents.kinds.keys().cloned().collect::<Vec<_>>().join(", ");
                     self.prompt(
                         "Start agent",
-                        &format!("kind [name]   kinds: {kinds}"),
+                        &format!("Type a kind, and a name if you like. Kinds: {kinds}"),
                         String::new(),
                         PromptKind::StartAgent,
                     );
@@ -1258,6 +1304,19 @@ impl App {
             }
         }
 
+        if self.cfg.config.ui.mouse {
+            groups.push((
+                "Mouse",
+                [
+                    ("click", "Focus a pane, open a tab or a sidebar row"),
+                    ("wheel", "Scroll back"),
+                    ("drag", "Copy text (with alt, in programs that use the mouse)"),
+                    ("double, triple click", "Copy a word or path, a whole line"),
+                ]
+                .map(|(k, w)| (k.to_string(), w.to_string()))
+                .to_vec(),
+            ));
+        }
         let mut lines = Vec::new();
         for (group, entries) in groups {
             if entries.is_empty() {

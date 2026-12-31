@@ -1018,6 +1018,7 @@ dependencies = [
  "paddock-client",
  "paddock-config",
  "paddock-proto",
+ "portable-pty",
  "ratatui",
  "serde_json",
  "vt100",

@@ -1,7 +1,7 @@
 //! Telling the user that an agent needs them while they look elsewhere.
 
 use paddock_config::{NotifyConfig, NotifyMethod};
-use paddock_proto::{AgentState, PaneInfo, Tree};
+use paddock_proto::{AgentState, PaneInfo, StateSource, Tree};
 use std::collections::HashMap;
 use std::io::Write;
 use std::process::{Command, Stdio};
@@ -12,9 +12,14 @@ pub struct Notice {
     pub text: String,
 }
 
+/// The one to name in a notice: an agent, or any program that reports its own
+/// state. Ordinary commands come and go without one.
 fn who(pane: &PaneInfo) -> Option<String> {
-    let agent = pane.agent.as_ref()?;
-    Some(agent.name.clone().unwrap_or_else(|| agent.kind.clone()))
+    match &pane.agent {
+        Some(agent) => Some(agent.name.clone().unwrap_or_else(|| agent.kind.clone())),
+        None if matches!(pane.state.source, StateSource::Osc | StateSource::Report) => Some(pane.label()),
+        None => None,
+    }
 }
 
 /// Which agents just came to need the user, given the states seen before.

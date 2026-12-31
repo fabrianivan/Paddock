@@ -47,16 +47,6 @@ pub fn layout(app: &mut App, area: Rect) {
     app.regions = regions;
 }
 
-fn pane_label(pane: &PaneInfo) -> String {
-    match &pane.agent {
-        Some(agent) => match &agent.name {
-            Some(name) => format!("{}:{name}", agent.kind),
-            None => agent.kind.clone(),
-        },
-        None => pane.title.clone(),
-    }
-}
-
 fn rollup_spans(app: &App, rollup: &Rollup) -> Vec<Span<'static>> {
     let mut spans = Vec::new();
     for (count, state) in
@@ -80,6 +70,21 @@ fn truncate(text: &str, width: usize) -> String {
         out.push('…');
         out
     }
+}
+
+/// Breaks text at spaces into lines of at most `width` characters.
+fn wrap(text: &str, width: usize) -> Vec<String> {
+    let mut lines: Vec<String> = Vec::new();
+    for word in text.split_whitespace() {
+        match lines.last_mut() {
+            Some(line) if line.chars().count() + 1 + word.chars().count() <= width => {
+                line.push(' ');
+                line.push_str(word);
+            }
+            _ => lines.push(word.to_string()),
+        }
+    }
+    lines
 }
 
 fn section_header(app: &App, title: &str, width: u16) -> Line<'static> {
@@ -140,7 +145,7 @@ fn sidebar_lines(app: &App, width: u16) -> Vec<(Line<'static>, Option<Target>)> 
                                         format!("     {} ", p.state_glyph(pane.state.state)),
                                         p.state_style(pane.state.state),
                                     ),
-                                    Span::styled(truncate(&pane_label(pane), name_width), p.fg("dim")),
+                                    Span::styled(truncate(&pane.label(), name_width), p.fg("dim")),
                                 ];
                                 if !pane.alive {
                                     spans.push(Span::styled(" exited", p.fg("dim")));
@@ -164,9 +169,17 @@ fn sidebar_lines(app: &App, width: u16) -> Vec<(Line<'static>, Option<Target>)> 
                             p.state_style(agent.state.state),
                         ),
                         Span::styled(truncate(&agent.name, name_width), p.fg("text")),
-                        Span::styled(format!(" {}", agent.state.state), p.state_style(agent.state.state)),
+                        if agent.running {
+                            Span::styled(format!(" {}", agent.state.state), p.state_style(agent.state.state))
+                        } else {
+                            Span::styled(" not running", p.fg("dim"))
+                        },
                     ];
                     if let Some(message) = &agent.state.message {
+                        let used: usize = spans.iter().map(|s| s.content.chars().count()).sum();
+                        let room = (width as usize).saturating_sub(used + 1);
+                        // A few characters of a message say nothing.
+                        let message = if room < 6 { String::new() } else { truncate(message, room) };
                         spans.push(Span::styled(format!(" {message}"), p.fg("dim")));
                     }
                     lines.push((Line::from(spans), None));
@@ -205,11 +218,18 @@ fn draw_sidebar(app: &mut App, frame: &mut Frame, area: Rect) {
     for (i, (line, target)) in lines.into_iter().enumerate().skip(offset).take(inner.height as usize) {
         let y = inner.y + (i - offset) as u16;
         let line = if selected.is_some() && target == selected {
-            line.style(
+            // One style across the whole row: the badges' own colours would
+            // vanish on the highlight.
+            let mut text: String = line.spans.iter().map(|s| s.content.as_ref()).collect();
+            let blank = (inner.width as usize).saturating_sub(text.chars().count());
+            text.push_str(&" ".repeat(blank));
+            Line::from(Span::styled(
+                text,
                 Style::default()
                     .fg(app.palette.color("sidebar_selected_fg"))
-                    .bg(app.palette.color("sidebar_selected_bg")),
-            )
+                    .bg(app.palette.color("sidebar_selected_bg"))
+                    .add_modifier(Modifier::BOLD),
+            ))
         } else {
             line
         };
@@ -274,7 +294,7 @@ fn draw_pane(app: &App, frame: &mut Frame, id: &str, area: Rect) {
     let mut title: Vec<Span<'static>> = vec![Span::styled(format!(" {id} "), p.fg("dim"))];
     if let Some(info) = info {
         let style = if focused { p.fg("accent").add_modifier(Modifier::BOLD) } else { p.fg("text") };
-        title.push(Span::styled(truncate(&pane_label(info), (area.width as usize).saturating_sub(24).max(4)), style));
+        title.push(Span::styled(truncate(&info.label(), (area.width as usize).saturating_sub(24).max(4)), style));
         title.push(Span::raw(" "));
         title.push(Span::styled(
             format!("{} {}", p.state_glyph(info.state.state), info.state.state),
@@ -377,7 +397,9 @@ fn draw_status(app: &App, frame: &mut Frame, area: Rect) {
     }
     if let Some((text, is_error, _)) = &app.message {
         let style = if *is_error { p.state_style(AgentState::Blocked) } else { base };
-        left.push(Span::styled(format!(" {text} "), style));
+        let used: usize = left.iter().map(|s| s.content.chars().count()).sum();
+        let room = (area.width as usize).saturating_sub(used + 2);
+        left.push(Span::styled(format!(" {} ", truncate(text, room)), style));
     }
 
     let mut total = Rollup::default();
@@ -408,7 +430,10 @@ fn draw_overlay(app: &App, frame: &mut Frame, area: Rect) {
     let p = &app.palette;
     match &app.mode {
         Mode::Prompt(prompt) => {
-            let rect = centered(area, 70, 5);
+            // The hint wraps, so the box grows with it.
+            let width = 70.min(area.width.saturating_sub(2)).max(8);
+            let hint = wrap(&prompt.hint, width as usize - 2);
+            let rect = centered(area, width, 4 + hint.len().max(1) as u16);
             frame.render_widget(Clear, rect);
             let block = Block::bordered().border_type(p.border).border_style(p.fg("border_focused")).title(Line::from(
                 Span::styled(format!(" {} ", prompt.title), p.fg("accent").add_modifier(Modifier::BOLD)),
@@ -419,11 +444,9 @@ fn draw_overlay(app: &App, frame: &mut Frame, area: Rect) {
             let room = inner.width.saturating_sub(3) as usize;
             let chars: Vec<char> = prompt.value.chars().collect();
             let shown: String = chars[chars.len().saturating_sub(room)..].iter().collect();
-            let lines = vec![
-                Line::from(vec![Span::styled("> ", p.fg("accent")), Span::raw(shown.clone())]),
-                Line::default(),
-                Line::from(Span::styled(prompt.hint.clone(), p.fg("dim"))),
-            ];
+            let mut lines =
+                vec![Line::from(vec![Span::styled("> ", p.fg("accent")), Span::raw(shown.clone())]), Line::default()];
+            lines.extend(hint.into_iter().map(|text| Line::from(Span::styled(text, p.fg("dim")))));
             frame.render_widget(Paragraph::new(lines), inner);
             frame.set_cursor_position((inner.x + 2 + shown.chars().count() as u16, inner.y));
         }

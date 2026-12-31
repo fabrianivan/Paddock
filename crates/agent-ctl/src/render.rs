@@ -25,16 +25,6 @@ fn rollup(r: &Rollup) -> String {
     }
 }
 
-fn pane_label(p: &PaneInfo) -> String {
-    match &p.agent {
-        Some(a) => match &a.name {
-            Some(name) => format!("{}:{name}", a.kind),
-            None => a.kind.clone(),
-        },
-        None => p.title.clone(),
-    }
-}
-
 /// Shortens `text` to `width` characters, marking the cut with an ellipsis.
 fn clip(text: &str, width: usize) -> String {
     if text.chars().count() <= width {
@@ -46,8 +36,7 @@ fn clip(text: &str, width: usize) -> String {
 }
 
 fn pane_line(p: &PaneInfo) -> String {
-    let mut line =
-        format!("{:<5} {:<22} {} {:<8}", p.id, clip(&pane_label(p), 22), badge(p.state.state), p.state.state);
+    let mut line = format!("{:<5} {:<22} {} {:<8}", p.id, clip(&p.label(), 22), badge(p.state.state), p.state.state);
     if let Some(message) = &p.state.message {
         line.push_str(&format!(" {message}"));
     }
