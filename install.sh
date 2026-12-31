@@ -33,7 +33,7 @@ if [ "$jobs" = yes ]; then
         fi
     done
     [ -n "$python" ] || missing "Jobs need Python 3.11 or later (with venv). Install it, or run ./install.sh --terminal for the terminal side only."
-    node -e 'process.exit(parseInt(process.versions.node) < 20)' >/dev/null 2>&1 && command -v npm >/dev/null 2>&1 ||
+    node -e 'process.exit(parseInt(process.versions.node) < 20 ? 1 : 0)' >/dev/null 2>&1 && command -v npm >/dev/null 2>&1 ||
         missing "The dashboard needs Node 20 or later. Install it, or run ./install.sh --terminal for the terminal side only."
 fi
 
